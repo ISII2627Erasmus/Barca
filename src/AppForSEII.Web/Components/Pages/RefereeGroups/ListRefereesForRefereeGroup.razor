@@ -1,0 +1,29 @@
+@* 1. Directives *@
+@page "/refereegroups/listrefereesforrefereegroup"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@inject AppForSEIIAPIClient apiservice
+@attribute [Authorize]
+
+@* 2. Markup with C# expressions *@
+<h3>Select Referees For a Game</h3>
+<button @onclick="@SearchReferees">Search</button>
+
+@* 3. C# logic *@
+@code {
+    private ICollection<RefereeForRefereeGroupDTO>? Referees { get; set; } = new List<RefereeForRefereeGroupDTO>();
+
+    protected async void SearchReferees()
+    {
+        try
+        {
+            Referees = (await apiservice.GetRefereesForRefereeGroupAsync("", null)).Referees;
+        }
+        catch (ApiException ex)
+        {
+            Referees = new List<RefereeForRefereeGroupDTO>();
+        }
+
+        StateHasChanged();
+    }
+}
