@@ -80,7 +80,6 @@ namespace AppForSEII.API.Controllers
         }
 
         [HttpPost]
-        [Authorize]
         [ProducesResponseType(typeof(GetGameDTO), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -89,12 +88,6 @@ namespace AppForSEII.API.Controllers
         public async Task<IActionResult> CreateGame(
             [FromBody] GameForCreateDTO gameDTO)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized();
-            }
 
             if (string.IsNullOrWhiteSpace(gameDTO.Name))
             {
@@ -177,17 +170,9 @@ namespace AppForSEII.API.Controllers
                     $"The selected sport requires at least {minimumNumberOfTeams} teams to create a game.");
             }
 
-            var responsibleTeam = selectedTeams.FirstOrDefault(
-                team => team.Captain.Id == userId);
+            var responsible = selectedTeams[0].Captain;
 
-            if (responsibleTeam == null)
-            {
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    "You must be the captain of at least one selected team.");
-            }
-
-            var responsible = responsibleTeam.Captain;
+    
 
             var game = new Game(
                 gameDTO.Name,
