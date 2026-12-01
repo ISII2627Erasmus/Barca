@@ -93,7 +93,7 @@ else
             var authState = await authenticationState;
             var user = authState?.User;
 
-            if (user is not null && user.Identity is not null && user.Identity.IsAuthenticated && user.IsInRole("User"))
+            if (user is not null && user.Identity is not null && user.Identity.IsAuthenticated)
             {
                 userName = user.Identity.Name ?? "";
                 isAuthorizedUser = !string.IsNullOrWhiteSpace(userName);
