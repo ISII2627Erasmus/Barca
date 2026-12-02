@@ -1,0 +1,127 @@
+@page "/purchases/detailpurchase"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiservice
+
+@if (purchase == null)
+{
+    <p id="errorPurchase">@error</p>
+}
+else
+{
+    <h3>Purchase of @purchase.CustomerName @purchase.CustomerSurname</h3>
+
+    <table class="table table-borderless table-sm">
+        <tr>
+            <th>Name and Surname</th>
+            <td id="NameSurname">@purchase.CustomerName @purchase.CustomerSurname</td>
+        </tr>
+        <tr>
+            <th>Purchase Date</th>
+            <td id="PurchaseDate">@purchase.PurchaseDate.ToString("dd/MM/yyyy HH:mm:ss")</td>
+        </tr>
+        <tr>
+            <th>Description</th>
+            <td id="PurchaseDescription">@(string.IsNullOrWhiteSpace(purchase.PurchaseDescription) ? "-" : purchase.PurchaseDescription)</td>
+        </tr>
+        <tr>
+            <th>Wrapped as a gift</th>
+            <td id="Wrapped">@(purchase.Wrapped ? "Yes" : "No")</td>
+        </tr>
+    </table>
+
+    <p id="TotalPriceSummary"><strong>Total: @FormatPrice(purchase.TotalPrice)</strong></p>
+
+    <h4>Purchased Items</h4>
+    <table class="table" id="PurchasedItems">
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Recommended age</th>
+                <th scope="col">Gender</th>
+                <th scope="col">Price</th>
+                <th scope="col">Size</th>
+                <th scope="col">Brand</th>
+                <th scope="col">Sport</th>
+                <th scope="col">Quantity</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (PurchaseItemDetailDTO item in purchase.PurchaseItems ?? Enumerable.Empty<PurchaseItemDetailDTO>())
+            {
+                <tr id="PurchaseItem_@item.ItemId">
+                    <td>@item.Name</td>
+                    <td>@(item.RecommendedAge?.ToString() ?? "Any age")</td>
+                    <td>@(item.Gender?.ToString() ?? "All genders")</td>
+                    <td>@FormatPrice(item.Price)</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.Size) ? "-" : item.Size)</td>
+                    <td>@item.Brand</td>
+                    <td>@item.SportName</td>
+                    <td>@item.Quantity</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="7" class="text-end">Total Price</th>
+                <td id="TotalPrice">@FormatPrice(purchase.TotalPrice)</td>
+            </tr>
+        </tfoot>
+    </table>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int PurchaseId { get; set; }
+
+    private PurchaseDetailDTO? purchase;
+    private string error = "Loading purchase...";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? authenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // We check that the user is logged in and owns this purchase.
+        string userName = "";
+        var isAuthorizedUser = false;
+        if (authenticationState is not null)
+        {
+            var authState = await authenticationState;
+            var user = authState?.User;
+
+            if (user is not null && user.Identity is not null && user.Identity.IsAuthenticated && user.IsInRole("User"))
+
+            {
+                userName = user.Identity.Name ?? "";
+                isAuthorizedUser = !string.IsNullOrWhiteSpace(userName);
+            }
+        }
+
+        if (!isAuthorizedUser)
+        {
+            error = "Error! You are not authorized to see this purchase.";
+            return;
+        }
+
+        try
+        {
+            purchase = await apiservice.GetPurchaseAsync(PurchaseId);
+        }
+        catch (ApiException)
+        {
+            purchase = null;
+        }
+
+        if (purchase == null || purchase.CustomerUserName != userName)
+        {
+            purchase = null;
+            error = $"Error! You are not authorized to see this purchase or there is no purchase with id={PurchaseId}";
+        }
+    }
+
+    private static string FormatPrice(double price) => $"{price:0.00} €";
+}

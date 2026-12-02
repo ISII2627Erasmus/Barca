@@ -42,10 +42,10 @@
 @code {
 
     //this parameter will be used to show a title in the modal dialog
-    [Parameter] public string Caption { get; set; }
+    [Parameter] public string Caption { get; set; } = string.Empty;
 
     //This parameter will be used to inform user about a message
-    [Parameter] public string Message { get; set; }
+    [Parameter] public string Message { get; set; } = string.Empty;
     [Parameter] public EventCallback<bool> OnClose { get; set; }
 
     //this parameter will help to control which type of buttons will be shown
