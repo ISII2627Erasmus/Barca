@@ -21,6 +21,7 @@ builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 builder.Services.AddScoped<GameStateContainer>();
 builder.Services.AddScoped<PurchaseStateContainer>();
+builder.Services.AddScoped<RefereeGroupStateContainer>();
 
 builder.Services.AddAuthentication(options =>
     {
