@@ -486,9 +486,11 @@ public static void SeedSports(ApplicationDbContext dbContext)
 
             (Email: "peter@alu.uclm.es", SportName: "Futsal", Skill: 5),
             (Email: "peter@alu.uclm.es", SportName: "Basketball", Skill: 4),
+            (Email: "peter@alu.uclm.es", SportName: "Football", Skill: 3),
 
             (Email: "ana@alu.uclm.es", SportName: "Futsal", Skill: 3),
             (Email: "ana@alu.uclm.es", SportName: "Basketball", Skill: 5),
+            (Email: "ana@alu.uclm.es", SportName: "Football", Skill: 4),
 
             (Email: "luka@alu.uclm.es", SportName: "Futsal", Skill: 4),
             (Email: "luka@alu.uclm.es", SportName: "Basketball", Skill: 2),
@@ -497,7 +499,8 @@ public static void SeedSports(ApplicationDbContext dbContext)
             (Email: "mia@alu.uclm.es", SportName: "Basketball", Skill: 4),
 
             (Email: "ivan@alu.uclm.es", SportName: "Futsal", Skill: 5),
-            (Email: "ivan@alu.uclm.es", SportName: "Basketball", Skill: 3)
+            (Email: "ivan@alu.uclm.es", SportName: "Basketball", Skill: 3),
+            (Email: "ivan@alu.uclm.es", SportName: "Football", Skill: 2)
         };
 
         foreach (var data in interests)
