@@ -169,6 +169,14 @@
     font-weight: 700;
 }
 
+.home-action-icon.is-amber {
+    background: #3a2c12;
+}
+
+.home-action-icon.is-mint {
+    background: #12372f;
+}
+
 .home-action-text {
     display: flex;
     flex-direction: column;

@@ -44,6 +44,20 @@
                         <span class="home-muted">3 steps · invite players</span>
                     </span>
                 </button>
+                <button class="home-action" id="quickHostTournament" @onclick='() => Navigation.NavigateTo("tournaments/host")'>
+                    <span class="home-action-icon is-amber" aria-hidden="true">🏆</span>
+                    <span class="home-action-text">
+                        <span class="home-action-name">Host Tournament</span>
+                        <span class="home-muted">4 steps · teams and officials</span>
+                    </span>
+                </button>
+                <button class="home-action" id="quickFindReferees" @onclick='() => Navigation.NavigateTo("games?tab=referees")'>
+                    <span class="home-action-icon is-mint" aria-hidden="true">🏁</span>
+                    <span class="home-action-text">
+                        <span class="home-action-name">Find Referees</span>
+                        <span class="home-muted">Referee Pool</span>
+                    </span>
+                </button>
             </div>
 
             <h3 class="home-section-title">Recent teammates</h3>
