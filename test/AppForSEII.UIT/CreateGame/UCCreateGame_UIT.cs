@@ -48,5 +48,37 @@ namespace AppForSEII.UIT.CreateGame
             Assert.True(wait.Until(driver =>
                 driver.Url.Contains("/games/creategame")));
         }
+
+
+        [Fact]
+public void CheckSearchTeamsByCaptainAndSport()
+{
+    Perform_login("ana@alu.uclm.es", "OtherPass12$");
+
+    _driver.Navigate().GoToUrl(
+        _URI + "games/listteamsforgame");
+
+    var page = new ListTeamsForGame_PO(
+        _driver, _output);
+
+    page.SearchTeams("Ana", "Basketball");
+
+    var expectedTeams = new List<string[]>
+    {
+        new string[]
+        {
+            "Eagles",
+            "Ana Horvat",
+            "2",
+            "20",
+            "30",
+            "Basketball"
+        }
+    };
+
+    Assert.True(page.CheckListOfTeams(expectedTeams));
+}
     }
+
+    
 }

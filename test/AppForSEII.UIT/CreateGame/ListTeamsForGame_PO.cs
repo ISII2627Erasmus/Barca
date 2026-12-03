@@ -86,9 +86,21 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         public bool CheckListOfTeams(List<string[]> expectedTeams)
-        {
-            return CheckBodyTable(expectedTeams, _tableOfTeamsBy);
-        }
+{
+    var wait = new WebDriverWait(
+        _driver, TimeSpan.FromSeconds(30));
+
+    wait.IgnoreExceptionTypes(
+        typeof(NoSuchElementException),
+        typeof(StaleElementReferenceException));
+
+    wait.Until(driver =>
+        driver.FindElements(
+            By.CssSelector("#TableOfTeams tbody tr"))
+            .Count == expectedTeams.Count);
+
+    return CheckBodyTable(expectedTeams, _tableOfTeamsBy);
+}
 
         public bool CheckSelectedTeam(string teamName)
         {
