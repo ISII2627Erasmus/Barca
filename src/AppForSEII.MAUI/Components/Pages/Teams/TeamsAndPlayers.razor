@@ -1,0 +1,208 @@
+@page "/teams"
+@inject TeamApiService TeamApi
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Teams & Players</PageTitle>
+
+<div class="mp-page">
+    <div class="mp-head">
+        <div>
+            <p class="mp-eyebrow">MANIPLUS</p>
+            <h1>Teams & Players</h1>
+        </div>
+        <button class="mp-btn mp-btn-primary" id="createTeamButton" @onclick="GoToCreateTeam">+ Create</button>
+    </div>
+
+    <div class="mp-tabs" role="tablist">
+        <button class="mp-tab @(tab == "players" ? "is-active" : "")" role="tab" aria-selected="@(tab == "players")" id="tabPlayers" @onclick='() => tab = "players"'>Find Players</button>
+        <button class="mp-tab @(tab == "my" ? "is-active" : "")" role="tab" aria-selected="@(tab == "my")" id="tabMyTeams" @onclick='() => tab = "my"'>My Teams</button>
+        <button class="mp-tab @(tab == "discover" ? "is-active" : "")" role="tab" aria-selected="@(tab == "discover")" id="tabDiscover" @onclick='() => tab = "discover"'>Discover Teams</button>
+    </div>
+
+    @if (tab == "players")
+    {
+        <label class="mp-search">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+            <input id="searchPlayers" placeholder="Search players" aria-label="Search players" @bind="playerSearch" @bind:event="oninput" />
+        </label>
+        <div class="mp-chips" role="group" aria-label="Filter by sport">
+            @foreach (var sport in PlayerSports)
+            {
+                <button class="mp-chip @(playerSport == sport ? "is-active" : "")" aria-pressed="@(playerSport == sport)" @onclick="() => playerSport = sport">@sport</button>
+            }
+        </div>
+
+        @if (loadingPlayers)
+        {
+            <p class="mp-muted">Loading players…</p>
+        }
+        else if (playersError != null)
+        {
+            <p class="mp-error" role="alert">@playersError</p>
+        }
+        else
+        {
+            <h2 class="mp-h2">@FilteredPlayers.Count @(FilteredPlayers.Count == 1 ? "player" : "players") nearby</h2>
+            @if (!FilteredPlayers.Any())
+            {
+                <p class="mp-empty mp-muted" id="noPlayers">No players match your search.</p>
+            }
+            <ul class="mp-grid" id="playersList">
+                @foreach (var player in FilteredPlayers)
+                {
+                    var main = player.Sports.FirstOrDefault();
+                    <li class="mp-card mp-row">
+                        <span class="mp-avatar @AvatarColor(player.Id)" aria-hidden="true">@Initials(player.FullName)</span>
+                        <div class="mp-grow">
+                            <p class="mp-title">@player.FullName</p>
+                            <p class="mp-muted">@(main?.SportName ?? "No sport") · Age @player.Age</p>
+                            <p class="mp-muted">@SkillText(main?.Skill)</p>
+                        </div>
+                        @if (invited.Contains(player.Id))
+                        {
+                            <button class="mp-btn mp-btn-done" aria-label="Cancel invitation for @player.FullName" @onclick="() => invited.Remove(player.Id)">Invited ✓</button>
+                        }
+                        else
+                        {
+                            <button class="mp-btn mp-btn-primary" aria-label="Invite @player.FullName" @onclick="() => invited.Add(player.Id)">Invite</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    }
+    else if (tab == "my")
+    {
+        @if (loadingTeams)
+        {
+            <p class="mp-muted">Loading teams…</p>
+        }
+        else if (teamsError != null)
+        {
+            <p class="mp-error" role="alert">@teamsError</p>
+        }
+        else if (!myTeams.Any())
+        {
+            <p class="mp-empty mp-muted" id="noMyTeams">You have no teams yet.</p>
+        }
+        else
+        {
+            var first = myTeams[0];
+            <section class="mp-card mp-my-team" style="background: linear-gradient(135deg, #1d4b93 0%, #193f7c 70%); margin-bottom: 14px;">
+                <div class="mp-row">
+                    <span class="mp-avatar is-filled" style="background:#eef4ff;color:#193f7c" aria-hidden="true">@Initials(first.Name)</span>
+                    <div class="mp-grow">
+                        <span class="mp-label" style="color:#35dca5">@first.SportName.ToUpper()</span>
+                        <p class="mp-title" style="font-size:1.3rem">@first.Name</p>
+                        <p class="mp-muted" style="color:#d6e2f5">Captain @first.CaptainName @first.CaptainSurname</p>
+                    </div>
+                </div>
+                <div class="mp-stats" style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(238,244,255,.15)">
+                    <div><b>@first.NumberOfMembers</b><span class="mp-muted" style="color:#d6e2f5">Members</span></div>
+                    <div><b>@first.MinAge–@first.MaxAge</b><span class="mp-muted" style="color:#d6e2f5">Age range</span></div>
+                    <div><b>@myTeams.Count</b><span class="mp-muted" style="color:#d6e2f5">Your teams</span></div>
+                </div>
+            </section>
+
+            <ul class="mp-list" id="myTeamsList">
+                @foreach (var team in myTeams.Skip(1))
+                {
+                    <li class="mp-card mp-row">
+                        <span class="mp-avatar @(team.SportName == "Basketball" ? "is-filled" : "is-away")" aria-hidden="true">@Initials(team.Name)</span>
+                        <div class="mp-grow">
+                            <p class="mp-title">@team.Name</p>
+                            <p class="mp-muted">@team.SportName · @team.NumberOfMembers @(team.NumberOfMembers == 1 ? "player" : "players") · Age @team.MinAge–@team.MaxAge</p>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <button class="mp-btn mp-btn-blue mp-btn-wide" style="margin-top:14px" id="createAnotherTeam" @onclick="GoToCreateTeam">+ Create another team</button>
+    }
+    else
+    {
+        <ul class="mp-list" id="discoverTeamsList">
+            @foreach (var team in DemoData.DiscoverTeams)
+            {
+                <li class="mp-card mp-row">
+                    <span class="mp-avatar is-filled" aria-hidden="true">@Initials(team.Name)</span>
+                    <div class="mp-grow">
+                        <p class="mp-title">@team.Name</p>
+                        <p class="mp-muted">@team.SportName · @team.Level · @team.Schedule</p>
+                    </div>
+                    @if (applied.Contains(team.Id))
+                    {
+                        <button class="mp-btn mp-btn-done" aria-label="Undo application to @team.Name" @onclick="() => applied.Remove(team.Id)">Applied · Undo</button>
+                    }
+                    else
+                    {
+                        <button class="mp-btn mp-btn-primary" aria-label="Apply to @team.Name" @onclick="() => applied.Add(team.Id)">Apply</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private string tab = "players";
+    private List<ApplicationUserForTeamDTO> players = new();
+    private List<TeamForGameDTO> myTeams = new();
+    private bool loadingPlayers = true, loadingTeams = true;
+    private string? playersError, teamsError;
+    private string playerSearch = string.Empty;
+    private string playerSport = "All";
+    private readonly HashSet<string> invited = new();
+    private readonly HashSet<int> applied = new();
+
+    private IEnumerable<string> PlayerSports => new[] { "All" }
+        .Concat(players.SelectMany(p => p.Sports).Select(s => s.SportName).Distinct().OrderBy(s => s));
+
+    private List<ApplicationUserForTeamDTO> FilteredPlayers => players
+        .Where(p => playerSport == "All" || p.Sports.Any(s => s.SportName == playerSport))
+        .Where(p => string.IsNullOrWhiteSpace(playerSearch) || p.FullName.Contains(playerSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Tab is "my" or "discover") tab = Tab;
+        await Task.WhenAll(LoadPlayersAsync(), LoadTeamsAsync());
+    }
+
+    private async Task LoadPlayersAsync()
+    {
+        var result = await TeamApi.GetUsersForTeamAsync(null, null, null);
+        players = result.Players;
+        playersError = result.Error;
+        loadingPlayers = false;
+    }
+
+    private async Task LoadTeamsAsync()
+    {
+        var result = await TeamApi.GetTeamsAsync(captainName: ApiConfig.CaptainFirstName);
+        myTeams = result.Teams;
+        teamsError = result.Error;
+        loadingTeams = false;
+    }
+
+    private void GoToCreateTeam() => Navigation.NavigateTo("teams/create");
+
+    private static string SkillText(int? skill) => skill == null ? "Skill not set" : $"Skill level {skill}";
+
+    // Stable colour per player (string.GetHashCode changes between app runs).
+    private static string AvatarColor(string id) => (id.Sum(c => c) % 3) switch
+    {
+        1 => "is-mint",
+        2 => "is-amber",
+        _ => ""
+    };
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length >= 2) return $"{words[0][0]}{words[1][0]}".ToUpper();
+        return name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
+    }
+}

@@ -1,0 +1,106 @@
+@page "/shop"
+@implements IDisposable
+@inject ShopApiService ShopApi
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Sport Shop</PageTitle>
+
+<div class="mp-page">
+    <div class="mp-head">
+        <div>
+            <p class="mp-eyebrow">MANIPLUS</p>
+            <h1>Sport Shop</h1>
+        </div>
+        <button class="mp-icon-btn" id="openCart" aria-label="Your cart, @Cart.Count items" @onclick='() => Navigation.NavigateTo("shop/cart")'>
+            🛒
+            @if (Cart.Count > 0)
+            {
+                <span class="mp-badge-count" aria-hidden="true">@Cart.Count</span>
+            }
+        </button>
+    </div>
+
+    <label class="mp-search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+        <input id="searchShop" placeholder="Search gear and equipment" aria-label="Search gear and equipment" @bind="search" @bind:event="oninput" />
+    </label>
+    <div class="mp-chips" role="group" aria-label="Filter by sport">
+        @foreach (var sport in Sports)
+        {
+            <button class="mp-chip @(sportFilter == sport ? "is-active" : "")" aria-pressed="@(sportFilter == sport)" @onclick="() => sportFilter = sport">@sport</button>
+        }
+    </div>
+
+    <section class="mp-hero">
+        <div>
+            <span class="mp-label" style="color:#35dca5">WEEKEND DROP</span>
+            <h2>Built to perform.</h2>
+            <p class="mp-muted">Gear for your next match, delivered for free.</p>
+        </div>
+        <span class="mp-hero-ring" aria-hidden="true"></span>
+    </section>
+
+    <h2 class="mp-h2">Popular gear</h2>
+    @if (loading)
+    {
+        <p class="mp-muted">Loading products…</p>
+    }
+    else if (error != null)
+    {
+        <p class="mp-error" role="alert">@error</p>
+        <button class="mp-btn mp-btn-ghost" @onclick="LoadAsync">Retry</button>
+    }
+    else if (!Filtered.Any())
+    {
+        <p class="mp-empty mp-muted" id="noProducts">No products match your search.</p>
+    }
+    else
+    {
+        <ul class="mp-grid" id="productsList">
+            @foreach (var item in Filtered)
+            {
+                <li>
+                    <button class="mp-card mp-product" id="product-@item.Id" @onclick='() => Navigation.NavigateTo($"shop/{item.Id}")'>
+                        <span class="mp-product-art" aria-hidden="true">@ShopIcons.For(item.SportName)</span>
+                        <span class="mp-muted">@item.Brand</span>
+                        <span class="mp-title">@item.Name</span>
+                        <span class="mp-price">€@item.Price.ToString("0.00")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private List<ItemsForPurchaseDTO> items = new();
+    private bool loading = true;
+    private string? error;
+    private string search = string.Empty, sportFilter = "All";
+
+    private IEnumerable<string> Sports => new[] { "All" }.Concat(items.Select(i => i.SportName).Distinct().OrderBy(s => s));
+
+    private IEnumerable<ItemsForPurchaseDTO> Filtered => items
+        .Where(i => sportFilter == "All" || i.SportName == sportFilter)
+        .Where(i => string.IsNullOrWhiteSpace(search) || $"{i.Name} {i.Brand}".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Cart.OnChange += OnCartChanged;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        var result = await ShopApi.GetItemsAsync();
+        items = result.Items;
+        error = result.Error;
+        loading = false;
+    }
+
+    private void OnCartChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Cart.OnChange -= OnCartChanged;
+}
