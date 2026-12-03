@@ -1,6 +1,7 @@
 @page "/games/{Id:int}"
 @inject GameApiService GameApi
 @inject NavigationManager Navigation
+@inject TournamentStore Tournaments
 
 <PageTitle>ManiPlus · Match Details</PageTitle>
 
@@ -65,6 +66,13 @@
                 <div>
                     <p class="md-info-label">Teams</p>
                     <p class="md-info-value" id="matchTeams">@TeamsDetail</p>
+                </div>
+            </div>
+            <div class="md-info-row">
+                <svg class="md-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zm3.5 7.5h-3v-4h-1v5h4v-1z"/></svg>
+                <div>
+                    <p class="md-info-label">Officials</p>
+                    <p class="md-info-value" id="matchOfficials">@(Tournaments.AssignedReferees.TryGetValue(game.Id, out var group) ? group.Name : "Referee pending")</p>
                 </div>
             </div>
         </section>
