@@ -1,0 +1,52 @@
+
+using AppForSEII.UIT.Shared;
+using Xunit.Abstractions;
+
+namespace AppForSEII.UIT.CreateGame
+{
+    public class UCCreateGame_UIT : UC_UIT
+    {
+        public UCCreateGame_UIT(ITestOutputHelper output)
+            : base(output)
+        {
+        }
+
+        [Fact]
+        public void CheckTeamSelectionInteractions()
+        {
+            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+
+           
+
+            _driver.Navigate().GoToUrl(
+                _URI + "games/listteamsforgame");
+
+            var page = new ListTeamsForGame_PO(
+                _driver, _output);
+
+            page.SearchTeams("", "Basketball");
+
+            page.SelectTeam(2);
+
+            Assert.True(page.CheckNumberOfSelectedTeams(1));
+            Assert.True(page.CheckSelectedTeam("Eagles"));
+
+            page.RemoveTeam(2);
+
+            Assert.True(page.CheckNumberOfSelectedTeams(0));
+
+            page.SelectTeam(2);
+
+            Assert.True(page.CheckNumberOfSelectedTeams(1));
+            Assert.True(page.CheckConfirmButtonIsDisplayed());
+
+            page.ConfirmTeams();
+
+            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
+                _driver, TimeSpan.FromSeconds(10));
+
+            Assert.True(wait.Until(driver =>
+                driver.Url.Contains("/games/creategame")));
+        }
+    }
+}
