@@ -33,6 +33,9 @@ public static class MauiProgram
 		});
 		builder.Services.AddSingleton<TeamApiService>();
 		builder.Services.AddSingleton<GameApiService>();
+		builder.Services.AddSingleton<ShopApiService>();
+		builder.Services.AddSingleton<CartState>();
+		builder.Services.AddSingleton<TournamentStore>();
 		builder.Services.AddSingleton<IPreferences>(Preferences.Default);
 		builder.Services.AddSingleton<RecentTeammatesStore>();
 		builder.Services.AddSingleton<CreateTeamState>();
