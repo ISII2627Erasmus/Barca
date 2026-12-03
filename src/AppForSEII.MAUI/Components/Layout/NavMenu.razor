@@ -11,22 +11,49 @@
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
+    <nav class="nav flex-column" aria-label="Main navigation">
         <p class="nav-section">WORKSPACE</p>
         <div class="nav-item">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Overview
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg> Overview
             </NavLink>
         </div>
         <div class="nav-item">
-            <NavLink class="nav-link" href="teams/create">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Create Team
+            <NavLink class="nav-link" href="teams">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg> Teams &amp; Players
             </NavLink>
         </div>
         <div class="nav-item">
             <NavLink class="nav-link" href="games">
-                <span class="bi bi-calendar-event-fill-nav-menu" aria-hidden="true"></span> Games
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l3 5-3 11H6L3 9l3-5ZM8 9h8M9 14h6" /></svg> Games
+            </NavLink>
+        </div>
+        <div class="nav-item">
+            <NavLink class="nav-link" href="shop">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6M10 21h.01M17 21h.01" /></svg> Sport Shop
+            </NavLink>
+        </div>
+        <div class="nav-item">
+            <NavLink class="nav-link" href="profile">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg> Profile
             </NavLink>
         </div>
     </nav>
+
+    <div class="nav-bottom">
+        <a class="nav-promo" href="tournaments/host">
+            <span class="nav-promo-icon" aria-hidden="true">🏆</span>
+            <span class="brand-text">
+                <span class="brand-name" style="font-size:.9rem">Autumn Cup</span>
+                <span class="brand-tagline">Host your own tournament</span>
+            </span>
+        </a>
+        <a class="nav-user" href="profile">
+            <span class="nav-user-avatar" aria-hidden="true">PP</span>
+            <span class="brand-text">
+                <span class="brand-name" style="font-size:.9rem">@ApiConfig.CaptainDisplayName</span>
+                <span class="brand-tagline">Albacete, Spain</span>
+            </span>
+        </a>
+    </div>
 </div>
