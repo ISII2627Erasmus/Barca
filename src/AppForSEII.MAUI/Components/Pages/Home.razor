@@ -1,5 +1,6 @@
-﻿@page "/"
+@page "/"
 @inject TeamApiService TeamApi
+@inject GameApiService GameApi
 @inject RecentTeammatesStore RecentStore
 @inject NavigationManager Navigation
 
@@ -62,6 +63,40 @@
         </section>
 
         <section>
+            <div class="home-section-head">
+                <h3 class="home-section-title">Upcoming match</h3>
+                <a class="home-link" href="games">See all</a>
+            </div>
+            @if (nextGame == null)
+            {
+                <p class="home-muted" id="noUpcomingMatch">No upcoming matches.</p>
+            }
+            else
+            {
+                <div class="home-match" id="upcomingMatch">
+                    <div class="home-match-top">
+                        <span class="home-match-sport">@nextGame.SportName.ToUpper()</span>
+                        <span class="home-muted">@nextGame.Date.ToString("ddd dd MMM")</span>
+                    </div>
+                    <div class="home-match-versus">
+                        <div class="home-match-team">
+                            <span class="home-team-badge is-blue" aria-hidden="true">@Initials(nextGame.InvitedTeams.ElementAtOrDefault(0)?.TeamName ?? "?")</span>
+                            <span>@(nextGame.InvitedTeams.ElementAtOrDefault(0)?.TeamName ?? "Home team")</span>
+                        </div>
+                        <div class="home-match-time">
+                            <span class="home-match-clock">@nextGame.Date.ToString("HH:mm")</span>
+                            <span class="home-muted">TIP-OFF</span>
+                        </div>
+                        <div class="home-match-team">
+                            <span class="home-team-badge is-away" aria-hidden="true">@Initials(nextGame.InvitedTeams.ElementAtOrDefault(1)?.TeamName ?? "?")</span>
+                            <span>@(nextGame.InvitedTeams.ElementAtOrDefault(1)?.TeamName ?? "Away team")</span>
+                        </div>
+                    </div>
+                    <p class="home-muted home-match-place">@nextGame.Place</p>
+                    <button class="home-match-btn" id="viewMatchDetails" @onclick="OpenNextGame">View match details ›</button>
+                </div>
+            }
+
             <h3 class="home-section-title">Your teams</h3>
             @if (loading)
             {
@@ -102,6 +137,7 @@
     private List<ApplicationUserForTeamDTO> recent = new();
     private bool loading = true;
     private string? error;
+    private GetGameDTO? nextGame;
 
     private string Greeting => DateTime.Now.Hour switch
     {
@@ -117,7 +153,7 @@
     protected override async Task OnInitializedAsync()
     {
         recent = RecentStore.GetAll();
-        await LoadTeamsAsync();
+        await Task.WhenAll(LoadTeamsAsync(), LoadNextGameAsync());
     }
 
     private async Task LoadTeamsAsync()
@@ -128,6 +164,16 @@
         error = result.Error;
         loading = false;
     }
+
+    private async Task LoadNextGameAsync()
+    {
+        var result = await GameApi.GetGamesAsync();
+        var upcoming = result.Games.Where(g => g.Date > DateTime.Now).OrderBy(g => g.Date).ToList();
+        // Prefer a match that already has both teams, so the card is not empty.
+        nextGame = upcoming.FirstOrDefault(g => g.InvitedTeams.Count >= 2) ?? upcoming.FirstOrDefault();
+    }
+
+    private void OpenNextGame() => Navigation.NavigateTo($"games/{nextGame!.Id}");
 
     private void GoToCreateTeam() => Navigation.NavigateTo("teams/create");
 

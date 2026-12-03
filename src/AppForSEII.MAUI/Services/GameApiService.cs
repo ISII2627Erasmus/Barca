@@ -1,0 +1,52 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AppForSEII.MAUI.Models;
+
+namespace AppForSEII.MAUI.Services;
+
+public record GameResult(GetGameDTO? Game, string? Error);
+public record GamesResult(List<GetGameDTO> Games, string? Error);
+
+public class GameApiService
+{
+    // The API has no "list games" endpoint, so the Matches page asks for ids 1..MaxGameId.
+    private const int MaxGameId = 20;
+
+    private readonly HttpClient _http;
+
+    public GameApiService(HttpClient http)
+    {
+        _http = http;
+    }
+
+    public async Task<GameResult> GetGameAsync(int id)
+    {
+        try
+        {
+            var response = await _http.GetAsync($"api/Games/{id}");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new GameResult(null, $"Match {id} does not exist.");
+
+            response.EnsureSuccessStatusCode();
+            var game = await response.Content.ReadFromJsonAsync<GetGameDTO>();
+            return new GameResult(game, null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[GameApiService] {ex.Message}");
+            return new GameResult(null, "Could not load the match. Is AppForSEII.API running?");
+        }
+    }
+
+    public async Task<GamesResult> GetGamesAsync()
+    {
+        var tasks = Enumerable.Range(1, MaxGameId).Select(GetGameAsync).ToList();
+        var results = await Task.WhenAll(tasks);
+
+        var games = results.Where(r => r.Game != null).Select(r => r.Game!).OrderBy(g => g.Date).ToList();
+        var apiDown = games.Count == 0 && results.Any(r => r.Error != null && !r.Error.EndsWith("does not exist."));
+
+        return new GamesResult(games, apiDown ? "Could not load matches. Is AppForSEII.API running?" : null);
+    }
+}

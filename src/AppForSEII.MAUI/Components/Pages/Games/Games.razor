@@ -1,0 +1,70 @@
+@page "/games"
+@inject GameApiService GameApi
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Games</PageTitle>
+
+<div class="gm-page">
+    <header>
+        <p class="gm-eyebrow">MANIPLUS</p>
+        <h1>Games</h1>
+    </header>
+
+    @if (loading)
+    {
+        <p class="gm-muted">Loading games…</p>
+    }
+    else if (error != null)
+    {
+        <p class="gm-error" role="alert">@error</p>
+        <button class="gm-btn-ghost" id="retryGames" @onclick="LoadAsync">Retry</button>
+    }
+    else if (!games.Any())
+    {
+        <p class="gm-muted" id="noGames">There are no games yet.</p>
+    }
+    else
+    {
+        <ul class="gm-list" id="gamesList">
+            @foreach (var game in games)
+            {
+                <li class="gm-card">
+                    <span class="gm-date" aria-hidden="true">
+                        <span class="gm-day">@game.Date.ToString("dd")</span>
+                        <span class="gm-month">@game.Date.ToString("MMM").ToUpper()</span>
+                    </span>
+                    <div class="gm-card-text">
+                        <p class="gm-card-name">@game.Name</p>
+                        <p class="gm-muted">@game.SportName · @game.Date.ToString("HH:mm")</p>
+                        <p class="gm-muted">@TeamsText(game) · @game.Place</p>
+                    </div>
+                    <button class="gm-btn" id="openGame-@game.Id" @onclick="() => Open(game.Id)"
+                            aria-label="Open details of @game.Name">Details</button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private List<GetGameDTO> games = new();
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        var result = await GameApi.GetGamesAsync();
+        games = result.Games;
+        error = result.Error;
+        loading = false;
+    }
+
+    private void Open(int id) => Navigation.NavigateTo($"games/{id}");
+
+    private static string TeamsText(GetGameDTO game) => game.InvitedTeams.Count == 0
+        ? "No teams invited yet"
+        : string.Join(" vs ", game.InvitedTeams.Select(t => t.TeamName));
+}

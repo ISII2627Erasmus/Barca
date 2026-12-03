@@ -1,0 +1,119 @@
+@page "/games/{Id:int}"
+@inject GameApiService GameApi
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Match Details</PageTitle>
+
+<div class="md-page">
+    <header class="md-title-row">
+        <button class="md-back" id="backToGames" @onclick="GoBack" aria-label="Back to Games">‹</button>
+        <h1>Match Details</h1>
+    </header>
+
+    @if (loading)
+    {
+        <p class="md-muted">Loading match…</p>
+    }
+    else if (game == null)
+    {
+        <p class="md-error" role="alert">@error</p>
+        <button class="md-btn-ghost" id="retryMatch" @onclick="LoadAsync">Retry</button>
+    }
+    else
+    {
+        <section class="md-score-card" aria-labelledby="matchLabel">
+            <p class="md-label" id="matchLabel">@game.SportName.ToUpper() · @game.Name.ToUpper()</p>
+
+            <div class="md-versus">
+                <div class="md-team">
+                    <span class="md-badge is-home" aria-hidden="true">@Initials(Home?.TeamName)</span>
+                    <p class="md-team-name" id="homeTeam">@(Home?.TeamName ?? "Home team")</p>
+                </div>
+
+                <div class="md-time">
+                    <p class="md-clock">@game.Date.ToString("HH:mm")</p>
+                    <p class="md-muted">@game.Date.ToString("dd MMM").ToUpper()</p>
+                </div>
+
+                <div class="md-team">
+                    <span class="md-badge is-away" aria-hidden="true">@Initials(Away?.TeamName)</span>
+                    <p class="md-team-name" id="awayTeam">@(Away?.TeamName ?? "Away team")</p>
+                </div>
+            </div>
+
+            <span class="md-status">@StatusText</span>
+        </section>
+
+        <h2 class="md-section-title">Match information</h2>
+        <section class="md-info-card">
+            <div class="md-info-row">
+                <svg class="md-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4V.5zM1 4h14v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4z"/></svg>
+                <div>
+                    <p class="md-info-label">Date & time</p>
+                    <p class="md-info-value" id="matchDate">@game.Date.ToString("dddd dd MMMM · HH:mm")</p>
+                </div>
+            </div>
+            <div class="md-info-row">
+                <svg class="md-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+                <div>
+                    <p class="md-info-label">Venue</p>
+                    <p class="md-info-value" id="matchVenue">@game.Place</p>
+                </div>
+            </div>
+            <div class="md-info-row">
+                <svg class="md-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
+                <div>
+                    <p class="md-info-label">Teams</p>
+                    <p class="md-info-value" id="matchTeams">@TeamsDetail</p>
+                </div>
+            </div>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(game.Description))
+        {
+            <h2 class="md-section-title">About</h2>
+            <section class="md-info-card md-about">
+                <p id="matchDescription">@game.Description</p>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private GetGameDTO? game;
+    private bool loading = true;
+    private string? error;
+
+    private InvitedTeamDTO? Home => game?.InvitedTeams.ElementAtOrDefault(0);
+    private InvitedTeamDTO? Away => game?.InvitedTeams.ElementAtOrDefault(1);
+
+    private string StatusText => game!.Date > DateTime.Now ? "Upcoming" : "Played";
+
+    private string TeamsDetail => game!.InvitedTeams.Count == 0
+        ? "No teams invited yet"
+        : string.Join(" · ", game.InvitedTeams.Select(t => $"{t.TeamName} (captain {t.CaptainName} {t.CaptainSurname})"));
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        var result = await GameApi.GetGameAsync(Id);
+        game = result.Game;
+        error = result.Error;
+        loading = false;
+    }
+
+    private void GoBack() => Navigation.NavigateTo("games");
+
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length >= 2
+            ? $"{words[0][0]}{words[1][0]}".ToUpper()
+            : name[..Math.Min(2, name.Length)].ToUpper();
+    }
+}
