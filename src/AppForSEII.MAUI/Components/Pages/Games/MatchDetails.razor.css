@@ -138,6 +138,42 @@
     font-weight: 800;
 }
 
+.md-referee-score {
+    margin-top: 16px !important;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: #101824;
+    border: 1px solid var(--md-line);
+    font-weight: 700;
+}
+
+.md-referee-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 360px;
+    min-height: 56px;
+    margin-top: 18px;
+    border-radius: 16px;
+    border: none;
+    background: var(--md-badge-blue);
+    color: #0b111b;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.md-referee-btn:hover {
+    background: #8bb3ff;
+}
+
+.md-referee-btn:focus-visible {
+    outline: 3px solid #ffd166;
+    outline-offset: 2px;
+}
+
 .md-section-title {
     font-size: 1.3rem;
     font-weight: 500;

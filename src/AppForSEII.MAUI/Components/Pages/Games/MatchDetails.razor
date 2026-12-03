@@ -2,6 +2,7 @@
 @inject GameApiService GameApi
 @inject NavigationManager Navigation
 @inject TournamentStore Tournaments
+@inject RefereeMatchState RefereeMatch
 
 <PageTitle>ManiPlus · Match Details</PageTitle>
 
@@ -43,6 +44,18 @@
             </div>
 
             <span class="md-status">@StatusText</span>
+
+            @if (RefereeMatch.GameId == Id && RefereeMatch.HasStarted)
+            {
+                <p class="md-referee-score" id="refereeScore">
+                    @(RefereeMatch.IsFinished ? "Final score" : "In progress") ·
+                    @RefereeMatch.HomeName @RefereeMatch.HomeScore – @RefereeMatch.AwayScore @RefereeMatch.AwayName
+                </p>
+            }
+            <button class="md-referee-btn" id="startRefereeMode" @onclick="OpenRefereeMode">
+                <span aria-hidden="true">🏁</span>
+                @(MatchInProgress ? "Resume Referee Mode" : RefereeMatch.GameId == Id && RefereeMatch.IsFinished ? "Start a new count" : "Start Referee Mode")
+            </button>
         </section>
 
         <h2 class="md-section-title">Match information</h2>
@@ -115,6 +128,11 @@
     }
 
     private void GoBack() => Navigation.NavigateTo("games");
+
+    // True when the referee left Referee Mode for this game without ending the match.
+    private bool MatchInProgress => RefereeMatch.GameId == Id && RefereeMatch.HasStarted && !RefereeMatch.IsFinished;
+
+    private void OpenRefereeMode() => Navigation.NavigateTo($"games/{Id}/referee");
 
     private static string Initials(string? name)
     {
