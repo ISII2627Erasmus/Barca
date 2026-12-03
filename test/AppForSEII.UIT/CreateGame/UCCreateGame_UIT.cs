@@ -77,6 +77,25 @@ public void CheckSearchTeamsByCaptainAndSport()
     };
 
     Assert.True(page.CheckListOfTeams(expectedTeams));
+
+
+    
+}
+
+[Fact]
+public void CheckSearchWithNoMatchingTeams()
+{
+    Perform_login("ana@alu.uclm.es", "OtherPass12$");
+
+    _driver.Navigate().GoToUrl(
+        _URI + "games/listteamsforgame");
+
+    var page = new ListTeamsForGame_PO(
+        _driver, _output);
+
+    page.SearchTeams("NonExistingCaptain", "Basketball");
+
+    Assert.True(page.CheckNoTeamsFound());
 }
     }
 

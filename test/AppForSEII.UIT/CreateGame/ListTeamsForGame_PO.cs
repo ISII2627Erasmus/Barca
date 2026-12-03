@@ -127,5 +127,19 @@ namespace AppForSEII.UIT.CreateGame
             return _driver.FindElements(_confirmTeamsBy)
                 .Any(element => element.Displayed);
         }
+
+
+        public bool CheckNoTeamsFound()
+{
+    var wait = new WebDriverWait(
+        _driver, TimeSpan.FromSeconds(30));
+
+    return wait.Until(driver =>
+        driver.FindElements(By.CssSelector(".alert-warning"))
+            .Any(element => element.Displayed &&
+                element.Text.Contains("No available teams found.")));
+}
     }
+
+    
 }
