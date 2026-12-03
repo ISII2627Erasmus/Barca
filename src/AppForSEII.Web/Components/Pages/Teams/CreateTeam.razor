@@ -53,9 +53,10 @@
                     }
                 </div>
             }
-            <EditForm Model="team" OnValidSubmit="CreateTeamAsync">
+
+            <EditForm Model="team" OnValidSubmit="OpenDialog">
                 <DataAnnotationsValidator />
-                <ValidationSummary />
+                <ValidationSummary class="alert alert-danger" id="ValidationError" />
 
                 <div class="row mb-3">
                     <div class="col-md-6">
@@ -111,6 +112,14 @@
     </div>
 </div>
 
+@if (showDialog)
+{
+    <Dialog Caption="Create Team"
+            Message="@($"Do you want to create the team {team.Name} and invite {team.TeamInvitations.Count} players?")"
+            OnClose="@OnDialogClose"
+            Type="Dialog.Category.SaveNot" />
+}
+
 @code {
     private TeamForCreateDTO team => teamState.Team;
 
@@ -134,6 +143,23 @@
         }
     }
 
+    private bool showDialog = false;
+
+    private void OpenDialog()
+    {
+        errorMessages.Clear();
+        showDialog = true;
+    }
+
+    private async Task OnDialogClose(bool confirmed)
+    {
+        showDialog = false;
+        if (confirmed && team.TeamInvitations.Any())
+        {
+            await CreateTeamAsync();
+        }
+    }
+    
     private async Task CreateTeamAsync()
     {
         errorMessages.Clear();
