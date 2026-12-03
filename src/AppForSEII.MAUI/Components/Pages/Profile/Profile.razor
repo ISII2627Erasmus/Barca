@@ -1,0 +1,73 @@
+@page "/profile"
+@inject TeamApiService TeamApi
+@inject GameApiService GameApi
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Profile</PageTitle>
+
+<div class="mp-page">
+    <div class="mp-head">
+        <div>
+            <p class="mp-eyebrow">MANIPLUS</p>
+            <h1>Profile</h1>
+        </div>
+    </div>
+
+    <div class="mp-profile">
+        <section class="mp-profile-card" aria-label="Your player card">
+            <span class="mp-profile-avatar" aria-hidden="true">PP</span>
+            <p style="font-size:1.6rem;font-weight:500" id="profileName">@ApiConfig.CaptainDisplayName</p>
+            <p class="mp-muted" style="color:#d6e2f5">📍 Albacete, Spain</p>
+            <div class="mp-chips" style="justify-content:center;margin:8px 0 0">
+                @foreach (var sport in MySports)
+                {
+                    <span class="mp-pill is-blue">@sport</span>
+                }
+            </div>
+        </section>
+
+        <div>
+            <section class="mp-card mp-stats" aria-label="Your numbers">
+                <div><b id="statTeams">@teams.Count</b><span class="mp-muted">Teams</span></div>
+                <div><b id="statGames">@upcomingGames</b><span class="mp-muted">Upcoming games</span></div>
+                <div><b>@teams.Sum(t => t.NumberOfMembers)</b><span class="mp-muted">Teammates</span></div>
+            </section>
+
+            <h2 class="mp-h2">My activity</h2>
+            <section class="mp-card" style="padding:4px 2px">
+                <button class="mp-link-row" id="profileMyTeams" @onclick='() => Navigation.NavigateTo("teams?tab=my")'>
+                    <span class="mp-link-icon" aria-hidden="true">👥</span>
+                    <span class="mp-grow"><span class="mp-title">My Teams</span><span class="mp-muted">@teams.Count active @(teams.Count == 1 ? "team" : "teams")</span></span>
+                    <span aria-hidden="true">›</span>
+                </button>
+                <button class="mp-link-row" id="profileMyGames" @onclick='() => Navigation.NavigateTo("games")'>
+                    <span class="mp-link-icon" aria-hidden="true">📅</span>
+                    <span class="mp-grow"><span class="mp-title">My Games</span><span class="mp-muted">@upcomingGames upcoming @(upcomingGames == 1 ? "game" : "games")</span></span>
+                    <span aria-hidden="true">›</span>
+                </button>
+                <button class="mp-link-row" id="profileShop" @onclick='() => Navigation.NavigateTo("shop")'>
+                    <span class="mp-link-icon" aria-hidden="true">🛒</span>
+                    <span class="mp-grow"><span class="mp-title">Sport Shop</span><span class="mp-muted">Gear and equipment</span></span>
+                    <span aria-hidden="true">›</span>
+                </button>
+            </section>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<TeamForGameDTO> teams = new();
+    private int upcomingGames;
+
+    private IEnumerable<string> MySports => teams.Select(t => t.SportName).Distinct().DefaultIfEmpty("No sport yet");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var teamsTask = TeamApi.GetTeamsAsync(captainName: ApiConfig.CaptainFirstName);
+        var gamesTask = GameApi.GetGamesAsync();
+        await Task.WhenAll(teamsTask, gamesTask);
+
+        teams = teamsTask.Result.Teams;
+        upcomingGames = gamesTask.Result.Games.Count(g => g.Date > DateTime.Now);
+    }
+}
