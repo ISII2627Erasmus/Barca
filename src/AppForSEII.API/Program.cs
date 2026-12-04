@@ -53,6 +53,7 @@ builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => {
+    options.UseInlineDefinitionsForEnums();
     options.SwaggerDoc("v1",
     new OpenApiInfo {
         Title = "AppForSEII.API",

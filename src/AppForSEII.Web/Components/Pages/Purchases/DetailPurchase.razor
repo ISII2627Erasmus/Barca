@@ -49,7 +49,7 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (PurchaseItemDetailDTO item in purchase.PurchaseItems ?? Enumerable.Empty<PurchaseItemDetailDTO>())
+            @foreach (PurchaseItemDTO item in purchase.PurchaseItems)
             {
                 <tr id="PurchaseItem_@item.ItemId">
                     <td>@item.Name</td>
