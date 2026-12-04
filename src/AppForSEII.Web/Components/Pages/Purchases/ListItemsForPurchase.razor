@@ -274,8 +274,7 @@
 
     private bool IsSelected(int itemId) => PurchaseState.SelectedItems.Any(item => item.Id == itemId);
 
-    private static string GetSportName(ItemsForPurchaseDTO item) =>
-        !string.IsNullOrWhiteSpace(item.SportName) ? item.SportName : item.Sport?.Name ?? string.Empty;
+    private static string GetSportName(ItemsForPurchaseDTO item) => item.SportName;
 
     private static string FormatPrice(decimal amount) => $"{amount:0.00} €";
 
