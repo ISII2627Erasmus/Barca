@@ -21,7 +21,6 @@ builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 builder.Services.AddScoped<GameStateContainer>();
 builder.Services.AddScoped<PurchaseStateContainer>();
-builder.Services.AddScoped<RefereeGroupStateContainer>();
 
 builder.Services.AddAuthentication(options =>
     {
@@ -82,6 +81,7 @@ string? URI2API = builder.Configuration.GetValue(typeof(string), "AppForSEIIAPIC
 //the environment variable URI2API is defined in appsettings.json
 builder.Services.AddScoped<AppForSEIIAPIClient>(sp =>new AppForSEIIAPIClient(URI2API, new HttpClient()));
 builder.Services.AddScoped<TeamStateContainer>();
+builder.Services.AddScoped<RefereeGroupStateContainer>();
 
 var app = builder.Build();
 

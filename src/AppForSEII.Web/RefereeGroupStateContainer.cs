@@ -16,7 +16,6 @@ namespace AppForSEII.Web
         public void AddRefereeToGroup(RefereeForRefereeGroupDTO referee)
         {
             if (!IsSelected(referee))
-            {
                 RefereeGroup.RefereeAssignments.Add(new RefereeAssignedToDTO()
                 {
                     RefereeId = referee.Id,
@@ -28,7 +27,6 @@ namespace AppForSEII.Web
                     RoleDescription = string.Empty,
                     AcceptedAssignment = false
                 });
-            }
         }
 
         public void RemoveRefereeFromGroup(RefereeAssignedToDTO assignment)

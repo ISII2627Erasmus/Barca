@@ -56,7 +56,7 @@ else if (!Teams.Any())
 else
 {
     <div class="table-responsive">
-        <table class="table table-striped">
+        <table id="TableOfTeams" class="table table-striped">
             <thead>
                 <tr>
                     <th>Team Name</th>
@@ -81,14 +81,16 @@ else
                         <td>
                             @if (GameState.SelectedTeams.Any(t => t.Id == team.Id))
                             {
-                                <button class="btn btn-outline-danger btn-sm"
+                                <button id="@($"RemoveTeam_{team.Id}")"
+                                        class="btn btn-outline-danger btn-sm"
                                         @onclick="() => SelectTeam(team)">
                                     Remove
                                 </button>
                             }
                             else
                             {
-                                <button class="btn btn-outline-primary btn-sm"
+                                <button id="@($"SelectTeam_{team.Id}")"
+                                        class="btn btn-outline-primary btn-sm"
                                         @onclick="() => SelectTeam(team)">
                                     Select
                                 </button>
@@ -105,13 +107,14 @@ else
 {
     <h5>Selected Teams (@GameState.SelectedTeams.Count)</h5>
 
-    <ul class="list-group mb-3">
+    <ul id="SelectedTeams" class="list-group mb-3">
         @foreach (var team in GameState.SelectedTeams)
         {
             <li class="list-group-item d-flex justify-content-between align-items-center">
                 @team.Name (@team.SportName)
 
-                <button class="btn btn-outline-danger btn-sm"
+                <button id="@($"RemoveSelectedTeam_{team.Id}")"
+                        class="btn btn-outline-danger btn-sm"
                         @onclick="() => SelectTeam(team)">
                     Remove
                 </button>

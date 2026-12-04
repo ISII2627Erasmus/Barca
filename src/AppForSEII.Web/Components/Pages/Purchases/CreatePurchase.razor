@@ -304,8 +304,7 @@
 
     private void BackToItems() => Navigation.NavigateTo("/purchases/listitemsforpurchase");
 
-    private static string SportName(ItemsForPurchaseDTO item) =>
-        !string.IsNullOrWhiteSpace(item.SportName) ? item.SportName : item.Sport?.Name ?? string.Empty;
+    private static string SportName(ItemsForPurchaseDTO item) => item.SportName;
 
     private static bool HasCurrentOrFutureExpiration(string? expirationDate)
     {
