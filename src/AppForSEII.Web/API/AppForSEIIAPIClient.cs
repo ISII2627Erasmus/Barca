@@ -119,12 +119,12 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing);
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -1216,15 +1216,15 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing)
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing)
         {
-            return GetRefereesForRefereeGroupAsync(sportName, minYearsRefereeing, System.Threading.CancellationToken.None);
+            return GetRefereesForRefereeGroupAsync(responsibleId, sportName, minYearsRefereeing, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -1240,6 +1240,10 @@ namespace AppForSEII.Web.API
                     // Operation Path: "api/Referees/GetRefereesForRefereeGroup"
                     urlBuilder_.Append("api/Referees/GetRefereesForRefereeGroup");
                     urlBuilder_.Append('?');
+                    if (responsibleId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("responsibleId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(responsibleId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
                     if (sportName != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("sportName")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(sportName, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
@@ -1275,7 +1279,7 @@ namespace AppForSEII.Web.API
                         var status_ = (int)response_.StatusCode;
                         if (status_ == 200)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<RefereesForRefereeGroupDTO>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>>(response_, headers_, cancellationToken).ConfigureAwait(false);
                             if (objectResponse_.Object == null)
                             {
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
