@@ -1,5 +1,6 @@
 @page "/purchases/createpurchase"
 @using AppForSEII.Web.API
+@using AppForSEII.Web.Components.Shared
 @using AppForSEII.Web.Components.Pages.Purchases
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
@@ -8,7 +9,7 @@
 @using System.Globalization
 @using System.Text.RegularExpressions
 @attribute [Authorize]
-@inject IAppForSEIIAPIClient ApiService
+@inject AppForSEIIAPIClient ApiService
 @inject PurchaseStateContainer PurchaseState
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
@@ -73,7 +74,7 @@
         <div class="col-md-7">
             @if (lines.Count > 0)
             {
-                <EditForm Model="purchase" OnValidSubmit="CreatePurchaseAsync">
+                <EditForm Model="purchase" OnValidSubmit="OpenDialog">
                     <DataAnnotationsValidator />
                     <ValidationSummary />
 
@@ -140,14 +141,25 @@
     </div>
 </div>
 
+@if (DialogIsOpen)
+{
+    <Dialog Caption="Purchase items"
+            Message="@ConfirmationMessage"
+            OnClose="@OnDialogClose"
+            Type=Dialog.Category.SaveNot>
+    </Dialog>
+}
+
 @code {
     private PurchaseForCreateDTO purchase = new();
     private List<PurchaseLineItem> lines = new();
     private List<string> errorMessages = new();
     private string customerUserName = string.Empty;
     private bool isSubmitting;
+    private bool DialogIsOpen;
 
     private decimal TotalPrice => lines.Sum(line => Convert.ToDecimal(line.Item.Price) * line.PurchaseItem.Quantity);
+    private string ConfirmationMessage => $"Do you want to proceed with this purchase for {FormatPrice(TotalPrice)}?";
 
     protected override async Task OnInitializedAsync()
     {
@@ -173,9 +185,37 @@
             errorMessages.Add("Could not determine the signed-in customer's username. Sign in again and retry.");
     }
 
-    private async Task CreatePurchaseAsync()
+    private void OpenDialog()
     {
         errorMessages.Clear();
+        if (!ValidateQuantities())
+            return;
+
+        if (string.IsNullOrWhiteSpace(customerUserName))
+        {
+            errorMessages.Add("Could not determine the signed-in customer's username. Sign in again and retry.");
+            return;
+        }
+
+        // The generated client does not carry the API's CreditCard attribute,
+        // so validate it here before opening the confirmation dialog.
+        if (!new CreditCardAttribute().IsValid(purchase.CreditCardNumber))
+        {
+            errorMessages.Add("Enter a valid credit card number.");
+            return;
+        }
+
+        if (!HasCurrentOrFutureExpiration(purchase.ExpirationDate))
+        {
+            errorMessages.Add("The card expiration date must be this month or later.");
+            return;
+        }
+
+        DialogIsOpen = true;
+    }
+
+    private bool ValidateQuantities()
+    {
         foreach (var line in lines)
         {
             line.Error = line.PurchaseItem.Quantity < 1
@@ -188,8 +228,27 @@
         if (lines.Any(line => line.Error is not null))
         {
             errorMessages.Add("Correct the item quantities before saving the purchase.");
-            return;
+            return false;
         }
+
+        return true;
+    }
+
+    private async Task OnDialogClose(bool isOk)
+    {
+        DialogIsOpen = false;
+        if (isOk)
+            await SavePurchaseAsync();
+    }
+
+    private async Task SavePurchaseAsync()
+    {
+        if (isSubmitting)
+            return;
+
+        errorMessages.Clear();
+        if (!ValidateQuantities())
+            return;
 
         if (string.IsNullOrWhiteSpace(customerUserName))
         {
@@ -245,8 +304,7 @@
 
     private void BackToItems() => Navigation.NavigateTo("/purchases/listitemsforpurchase");
 
-    private static string SportName(ItemsForPurchaseDTO item) =>
-        !string.IsNullOrWhiteSpace(item.SportName) ? item.SportName : item.Sport?.Name ?? string.Empty;
+    private static string SportName(ItemsForPurchaseDTO item) => item.SportName;
 
     private static bool HasCurrentOrFutureExpiration(string? expirationDate)
     {
