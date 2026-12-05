@@ -1,0 +1,537 @@
+/* High-contrast referee screen: white numbers on near-black, team colours only as labels. */
+.rm-page {
+    --rm-bg: #05080d;
+    --rm-surface: #0f1620;
+    --rm-line: #2a3647;
+    --rm-home: #6ea0ff;
+    --rm-away: #24d197;
+    --rm-dark: #0b111b;
+    --rm-text: #ffffff;
+    --rm-muted: #b8c4d6;
+    --rm-amber: #ffb020;
+    --rm-danger: #ff6b6b;
+
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--rm-bg);
+    color: var(--rm-text);
+    font-family: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+}
+
+.rm-page p {
+    margin: 0;
+}
+
+.rm-message {
+    margin: auto;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.rm-text-btn {
+    min-height: 44px;
+    margin-top: 16px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: transparent;
+    border: 2px solid var(--rm-line);
+    color: var(--rm-text);
+    font-weight: 700;
+}
+
+/* Top bar */
+.rm-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+.rm-top-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.rm-badge {
+    padding: 5px 10px;
+    border-radius: 99px;
+    background: #12372f;
+    color: var(--rm-away);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+}
+
+.rm-game-name {
+    font-weight: 700;
+    color: var(--rm-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* End match: 44 px target, top corner, ring fills during the 1 s hold */
+.rm-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 16px 0 8px;
+    border-radius: 14px;
+    background: transparent;
+    border: 2px solid var(--rm-danger);
+    color: var(--rm-danger);
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.rm-ring {
+    width: 28px;
+    height: 28px;
+    transform: rotate(-90deg);
+}
+
+.rm-ring circle {
+    fill: none;
+    stroke-width: 4;
+}
+
+.rm-ring-track {
+    stroke: rgba(255, 107, 107, 0.25);
+}
+
+.rm-ring-fill {
+    stroke: var(--rm-danger);
+    stroke-dasharray: 100.5;
+    stroke-dashoffset: 100.5;
+}
+
+.rm-end.is-pressing {
+    background: rgba(255, 107, 107, 0.12);
+}
+
+.rm-end.is-pressing .rm-ring-fill {
+    animation: rm-ring-fill 1s linear forwards;
+}
+
+@keyframes rm-ring-fill {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* Two halves + clock in the middle */
+.rm-halves {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    padding: 0 16px;
+    min-height: 0;
+}
+
+.rm-half {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 28px;
+    background: var(--rm-surface);
+    border: 3px solid;
+    color: var(--rm-text);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.rm-half.is-home {
+    border-color: var(--rm-home);
+}
+
+.rm-half.is-away {
+    border-color: var(--rm-away);
+}
+
+.rm-half:active {
+    transform: scale(0.99);
+}
+
+.rm-team-tag {
+    display: inline-block;
+    max-width: 90%;
+    padding: 6px 16px;
+    border-radius: 12px;
+    color: var(--rm-dark);
+    font-weight: 800;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rm-team-tag.is-home {
+    background: var(--rm-home);
+}
+
+.rm-team-tag.is-away {
+    background: var(--rm-away);
+}
+
+/* Score: never smaller than 96 px */
+.rm-score {
+    font-size: clamp(96px, 30vh, 220px);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.rm-hint {
+    color: var(--rm-muted);
+    font-size: 0.9rem;
+}
+
+/* Visual feedback for every tap (the only feedback on devices without vibration) */
+.rm-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: rm-flash 0.35s ease-out forwards;
+}
+
+.rm-flash.is-home {
+    background: var(--rm-home);
+}
+
+.rm-flash.is-away {
+    background: var(--rm-away);
+}
+
+@keyframes rm-flash {
+    from {
+        opacity: 0.55;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+.rm-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 180px;
+}
+
+.rm-clock {
+    font-size: clamp(2.5rem, 8vh, 4rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.rm-clock.is-paused {
+    color: var(--rm-amber);
+}
+
+.rm-paused-label {
+    color: var(--rm-amber);
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    font-size: 0.9rem;
+}
+
+/* Start/Pause: 72 px */
+.rm-clock-btn {
+    width: 140px;
+    height: 72px;
+    margin-top: 6px;
+    border-radius: 20px;
+    border: none;
+    background: var(--rm-amber);
+    color: var(--rm-dark);
+    font-size: 1.3rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.rm-clock-btn.is-running {
+    background: #ffffff;
+}
+
+/* Undo: 56 px, bottom centre */
+.rm-bottom {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 16px;
+}
+
+.rm-last {
+    color: var(--rm-muted);
+    font-weight: 600;
+    text-align: right;
+}
+
+.rm-count {
+    text-align: left;
+}
+
+.rm-undo {
+    min-width: 160px;
+    height: 56px;
+    border-radius: 18px;
+    background: transparent;
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    font-size: 1.15rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.rm-undo:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Final score summary */
+.rm-summary {
+    margin: auto;
+    width: min(760px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+}
+
+.rm-summary-label {
+    color: var(--rm-away);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    font-size: 0.85rem;
+}
+
+.rm-summary-result {
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 800;
+    margin: 0;
+}
+
+.rm-summary-board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.rm-summary-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 12px;
+    border-radius: 24px;
+    background: var(--rm-surface);
+    border: 3px solid var(--rm-line);
+}
+
+.rm-summary-team.is-home {
+    border-color: var(--rm-home);
+}
+
+.rm-summary-team.is-away {
+    border-color: var(--rm-away);
+}
+
+.rm-summary-team.is-winner {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.rm-summary-name {
+    padding: 6px 16px;
+    border-radius: 12px;
+    color: var(--rm-dark);
+    font-weight: 800;
+    font-size: 1.3rem;
+    overflow-wrap: anywhere;
+}
+
+.is-home .rm-summary-name {
+    background: var(--rm-home);
+}
+
+.is-away .rm-summary-name {
+    background: var(--rm-away);
+}
+
+.rm-summary-number {
+    font-size: clamp(96px, 20vh, 150px);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.rm-summary-pill {
+    min-height: 1.6em;
+    color: var(--rm-amber);
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    font-size: 0.85rem;
+}
+
+.rm-summary-dash {
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--rm-muted);
+}
+
+.rm-summary-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.rm-summary-stats span {
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: var(--rm-surface);
+    border: 1px solid var(--rm-line);
+    color: var(--rm-muted);
+}
+
+.rm-summary-stats b {
+    color: var(--rm-text);
+}
+
+.rm-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 8px 16px;
+    width: 100%;
+    max-height: 180px;
+    overflow-y: auto;
+    scrollbar-color: #2a3647 transparent;
+    border-radius: 18px;
+    background: var(--rm-surface);
+    border: 1px solid var(--rm-line);
+    text-align: left;
+}
+
+.rm-timeline li {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 12px;
+    padding: 8px 0 8px 12px;
+    border-bottom: 1px solid var(--rm-line);
+    border-left: 4px solid;
+}
+
+.rm-timeline li:last-child {
+    border-bottom: none;
+}
+
+.rm-timeline li.is-home {
+    border-left-color: var(--rm-home);
+}
+
+.rm-timeline li.is-away {
+    border-left-color: var(--rm-away);
+}
+
+.rm-timeline-time {
+    color: var(--rm-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.rm-summary-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.rm-summary-btn {
+    min-height: 56px;
+    padding: 0 24px;
+    border-radius: 18px;
+    border: none;
+    background: var(--rm-home);
+    color: var(--rm-dark);
+    font-weight: 800;
+    font-size: 1.05rem;
+    cursor: pointer;
+}
+
+.rm-summary-btn.is-ghost {
+    background: transparent;
+    border: 2px solid var(--rm-line);
+    color: var(--rm-text);
+}
+
+/* Exit: leaves without ending the match */
+.rm-exit {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    background: transparent;
+    border: 2px solid var(--rm-line);
+    color: var(--rm-text);
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.rm-exit:focus-visible,
+.rm-end:focus-visible,
+.rm-half:focus-visible,
+.rm-clock-btn:focus-visible,
+.rm-undo:focus-visible,
+.rm-summary-btn:focus-visible,
+.rm-text-btn:focus-visible {
+    outline: 4px solid #ffd166;
+    outline-offset: 3px;
+}
+
+/* Portrait phones (before the landscape lock applies): stack the halves */
+@media (orientation: portrait) and (max-width: 640px) {
+    .rm-halves {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto 1fr;
+    }
+
+    .rm-center {
+        flex-direction: row;
+        min-width: 0;
+    }
+
+    .rm-score {
+        font-size: clamp(96px, 16vh, 160px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rm-flash {
+        animation-duration: 0.01s;
+    }
+}
