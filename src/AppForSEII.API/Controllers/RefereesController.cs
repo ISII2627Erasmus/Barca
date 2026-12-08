@@ -24,14 +24,15 @@ namespace AppForSEII.API.Controllers
         [HttpGet]
         [Route("[action]")]
         [ProducesResponseType(
-            typeof(RefereesForRefereeGroupDTO),
+            typeof(IList<RefereesForRefereeGroupDTO>),
             (int)HttpStatusCode.OK)]
         [ProducesResponseType(
             typeof(ValidationProblemDetails),
             (int)HttpStatusCode.BadRequest)]
         [ProducesResponseType(typeof(string), (int)HttpStatusCode.NotFound)]
-        public async Task<ActionResult<RefereesForRefereeGroupDTO>>
+        public async Task<ActionResult<IList<RefereesForRefereeGroupDTO>>>
             GetRefereesForRefereeGroup(
+                string responsibleId,
                 string? sportName = null,
                 int? minYearsRefereeing = null)
         {
@@ -46,15 +47,17 @@ namespace AppForSEII.API.Controllers
             var games = _context.Games
                 .Where(game =>
                     game.Date > DateTime.Now &&
-                    game.RefereeGroup == null);
+                    game.RefereeGroup == null &&
+                    game.ResponsibleId == responsibleId);
 
             if (!string.IsNullOrWhiteSpace(sportName))
             {
                 games = games.Where(game => game.Sport.Name == sportName);
             }
 
-            var game = await games
-                .OrderByDescending(item => item.Id)
+            var availableGames = await games
+                .OrderByDescending(item => item.Date)
+                .ThenByDescending(item => item.Id)
                 .Select(item => new
                 {
                     item.Id,
@@ -65,57 +68,53 @@ namespace AppForSEII.API.Controllers
                     SportName = item.Sport.Name,
                     item.Sport.NumberOfReferees
                 })
-                .FirstOrDefaultAsync();
+                .ToListAsync();
 
-            if (game == null)
+            if (availableGames.Count == 0)
             {
                 _logger.LogWarning(
                     "No eligible game was found.");
                 return NotFound();
             }
 
-            var refereeQuery = _context.Referees
-                .AsNoTracking()
-                .Where(referee =>
-                    referee.SportId == game.SportId &&
-                    referee.YearsRefereeing > 0 &&
-                    !referee.RefereeAssignments.Any(assignment =>
-                        assignment.RefereeGroup.Game.Date > DateTime.Now));
+            IList<RefereesForRefereeGroupDTO> result = new List<RefereesForRefereeGroupDTO>();
 
-            if (minYearsRefereeing.HasValue)
+            foreach (var game in availableGames)
             {
-                refereeQuery = refereeQuery.Where(referee =>
-                    referee.YearsRefereeing >= minYearsRefereeing.Value);
+                var refereeQuery = _context.Referees
+                    .AsNoTracking()
+                    .Where(referee =>
+                        referee.SportId == game.SportId &&
+                        referee.YearsRefereeing > 0 &&
+                        !referee.RefereeAssignments.Any(assignment =>
+                            assignment.RefereeGroup.Game.Date > DateTime.Now));
+
+                if (minYearsRefereeing.HasValue)
+                {
+                    refereeQuery = refereeQuery.Where(referee =>
+                        referee.YearsRefereeing >= minYearsRefereeing.Value);
+                }
+
+                var referees = await refereeQuery
+                    .OrderBy(referee => referee.Name)
+                    .ThenBy(referee => referee.Surname)
+                    .Select(referee => new RefereeForRefereeGroupDTO(
+                        referee.Id,
+                        referee.Name,
+                        referee.Surname,
+                        referee.Rating,
+                        referee.YearsRefereeing))
+                    .ToListAsync();
+
+                result.Add(new RefereesForRefereeGroupDTO(
+                    game.Id,
+                    game.Name,
+                    game.Date,
+                    game.Place,
+                    game.SportName,
+                    game.NumberOfReferees,
+                    referees));
             }
-
-            var referees = await refereeQuery
-                .OrderBy(referee => referee.Name)
-                .ThenBy(referee => referee.Surname)
-                .Select(referee => new RefereeForRefereeGroupDTO(
-                    referee.Id,
-                    referee.Name,
-                    referee.Surname,
-                    referee.Rating,
-                    referee.YearsRefereeing))
-                .ToListAsync();
-
-            if (referees.Count == 0)
-            {
-                _logger.LogWarning(
-                    "No referees are available for game {GameId} and the selected filters.",
-                    game.Id);
-                return NotFound(
-                    "No referees are available for the selected game and filters.");
-            }
-
-            var result = new RefereesForRefereeGroupDTO(
-                game.Id,
-                game.Name,
-                game.Date,
-                game.Place,
-                game.SportName,
-                game.NumberOfReferees,
-                referees);
 
             return Ok(result);
         }

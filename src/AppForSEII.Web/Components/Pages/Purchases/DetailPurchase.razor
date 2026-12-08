@@ -116,10 +116,16 @@ else
             purchase = null;
         }
 
-        if (purchase == null || purchase.CustomerUserName != userName)
+        if (purchase == null)
+        {
+            error = $"Error! There is no purchase with id={PurchaseId}";
+            return;
+        }
+
+        if (!string.Equals(purchase.CustomerUserName, userName, StringComparison.OrdinalIgnoreCase))
         {
             purchase = null;
-            error = $"Error! You are not authorized to see this purchase or there is no purchase with id={PurchaseId}";
+            error = "Error! You are not authorized to see this purchase.";
         }
     }
 

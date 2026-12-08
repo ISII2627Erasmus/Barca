@@ -6,8 +6,10 @@ namespace AppForSEII.UT.RefereesController_test;
 public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
 {
     private readonly Sport _football;
+    private readonly Sport _basketball;
     private readonly Game _gameOne;
     private readonly Game _gameTwo;
+    private readonly Game _basketballGame;
     private readonly Referee _alex;
     private readonly Referee _morgan;
     private readonly Referee _sam;
@@ -19,10 +21,10 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
         _football = new Sport(
             "Test Football", 11, 2, 2, "Test football", "Test rules");
 
-        var basketball = new Sport(
+        _basketball = new Sport(
             "Test Basketball", 5, 2, 2, "Test basketball", "Test rules");
 
-        _context.Sports.AddRange(_football, basketball);
+        _context.Sports.AddRange(_football, _basketball);
         _context.SaveChanges();
 
         var responsible = new ApplicationUser(
@@ -59,6 +61,17 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
             Responsible = responsible
         };
 
+        _basketballGame = new Game
+        {
+            Name = "Test Basketball Game",
+            Date = DateTime.Today.AddDays(25),
+            Place = "Sports Hall",
+            SportId = _basketball.Id,
+            Sport = _basketball,
+            ResponsibleId = responsible.Id,
+            Responsible = responsible
+        };
+
         var gameWithGroup = new Game
         {
             Name = "Test Football Game With Group",
@@ -81,7 +94,7 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
             Responsible = responsible
         };
 
-        _context.Games.AddRange(_gameOne, _gameTwo, gameWithGroup, pastGame);
+        _context.Games.AddRange(_gameOne, _gameTwo, _basketballGame, gameWithGroup, pastGame);
         _context.SaveChanges();
 
         _alex = new Referee(
@@ -126,12 +139,12 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
 
         var basketballReferee = new Referee(
             "ref-basketball", "Casey", "Basketball", "casey.basketball@test.es",
-            basketball.Id, 4, 5)
+            _basketball.Id, 4, 5)
         {
             BirthDate = new DateOnly(1995, 1, 1),
             Age = 31,
             Gender = Gender.Other,
-            Sport = basketball
+            Sport = _basketball
         };
 
         var refereeWithoutExperience = new Referee(
@@ -183,6 +196,7 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
 
         // Act
         var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
             minYearsRefereeing: 0);
 
         // Assert
@@ -200,6 +214,7 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
 
         // Act
         var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
             sportName: "Unknown Sport");
 
         // Assert
@@ -209,32 +224,82 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
     [Fact]
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
-    public async Task GetRefereesForRefereeGroup_NoFilters_ReturnsLatestGameAndAvailableReferees()
+    public async Task GetRefereesForRefereeGroup_NoFilters_ReturnsAllEligibleGamesAndAvailableReferees()
     {
         // Arrange
         var controller = CreateController();
 
-        var expected = new RefereesForRefereeGroupDTO(
-            _gameTwo.Id,
-            _gameTwo.Name,
-            _gameTwo.Date,
-            _gameTwo.Place,
-            _football.Name,
-            _football.NumberOfReferees,
-            new List<RefereeForRefereeGroupDTO>
-            {
-                new(_alex.Id, _alex.Name, _alex.Surname, _alex.Rating, _alex.YearsRefereeing),
-                new(_morgan.Id, _morgan.Name, _morgan.Surname, _morgan.Rating, _morgan.YearsRefereeing),
-                new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
-            });
+        var expected = new List<RefereesForRefereeGroupDTO>
+        {
+            new(
+                _basketballGame.Id,
+                _basketballGame.Name,
+                _basketballGame.Date,
+                _basketballGame.Place,
+                _basketball.Name,
+                _basketball.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new("ref-basketball", "Casey", "Basketball", 4, 5)
+                }),
+            new(
+                _gameTwo.Id,
+                _gameTwo.Name,
+                _gameTwo.Date,
+                _gameTwo.Place,
+                _football.Name,
+                _football.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new(_alex.Id, _alex.Name, _alex.Surname, _alex.Rating, _alex.YearsRefereeing),
+                    new(_morgan.Id, _morgan.Name, _morgan.Surname, _morgan.Rating, _morgan.YearsRefereeing),
+                    new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
+                }),
+            new(
+                _gameOne.Id,
+                _gameOne.Name,
+                _gameOne.Date,
+                _gameOne.Place,
+                _football.Name,
+                _football.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new(_alex.Id, _alex.Name, _alex.Surname, _alex.Rating, _alex.YearsRefereeing),
+                    new(_morgan.Id, _morgan.Name, _morgan.Surname, _morgan.Rating, _morgan.YearsRefereeing),
+                    new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
+                })
+        };
 
         // Act
-        var result = await controller.GetRefereesForRefereeGroup();
+        var result = await controller.GetRefereesForRefereeGroup(ResponsibleId);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result.Result);
-        var actual = Assert.IsType<RefereesForRefereeGroupDTO>(okResult.Value);
+        var actual = Assert.IsType<List<RefereesForRefereeGroupDTO>>(okResult.Value);
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    [Trait("LevelTesting", "Unit Testing")]
+    [Trait("Database", "WithoutFixture")]
+    public async Task GetRefereesForRefereeGroup_BasketballFilter_ReturnsBasketballGameAndReferee()
+    {
+        // Arrange
+        var controller = CreateController();
+
+        // Act
+        var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
+            sportName: _basketball.Name);
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var actual = Assert.IsType<List<RefereesForRefereeGroupDTO>>(okResult.Value);
+        Assert.Single(actual);
+        Assert.Equal(_basketballGame.Id, actual[0].GameId);
+        Assert.Equal(_basketball.Name, actual[0].SportName);
+        Assert.Single(actual[0].Referees);
+        Assert.Equal("ref-basketball", actual[0].Referees[0].Id);
     }
 
     [Fact]
@@ -245,7 +310,9 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
         // Arrange
         var controller = CreateController();
 
-        var expected = new RefereesForRefereeGroupDTO(
+        var expected = new List<RefereesForRefereeGroupDTO>
+        {
+            new(
             _gameTwo.Id,
             _gameTwo.Name,
             _gameTwo.Date,
@@ -255,16 +322,29 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
             new List<RefereeForRefereeGroupDTO>
             {
                 new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
-            });
+            }),
+            new(
+                _gameOne.Id,
+                _gameOne.Name,
+                _gameOne.Date,
+                _gameOne.Place,
+                _football.Name,
+                _football.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
+                })
+        };
 
         // Act
         var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
             _football.Name,
             minYearsRefereeing: 4);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result.Result);
-        var actual = Assert.IsType<RefereesForRefereeGroupDTO>(okResult.Value);
+        var actual = Assert.IsType<List<RefereesForRefereeGroupDTO>>(okResult.Value);
         Assert.Equal(expected, actual);
     }
 
@@ -276,7 +356,20 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
         // Arrange
         var controller = CreateController();
 
-        var expected = new RefereesForRefereeGroupDTO(
+        var expected = new List<RefereesForRefereeGroupDTO>
+        {
+            new(
+                _basketballGame.Id,
+                _basketballGame.Name,
+                _basketballGame.Date,
+                _basketballGame.Place,
+                _basketball.Name,
+                _basketball.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new("ref-basketball", "Casey", "Basketball", 4, 5)
+                }),
+            new(
             _gameTwo.Id,
             _gameTwo.Name,
             _gameTwo.Date,
@@ -288,35 +381,51 @@ public class GetRefereesForRefereeGroup_test : AppForSEII4SqliteUT
                 new(_alex.Id, _alex.Name, _alex.Surname, _alex.Rating, _alex.YearsRefereeing),
                 new(_morgan.Id, _morgan.Name, _morgan.Surname, _morgan.Rating, _morgan.YearsRefereeing),
                 new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
-            });
+            }),
+            new(
+                _gameOne.Id,
+                _gameOne.Name,
+                _gameOne.Date,
+                _gameOne.Place,
+                _football.Name,
+                _football.NumberOfReferees,
+                new List<RefereeForRefereeGroupDTO>
+                {
+                    new(_alex.Id, _alex.Name, _alex.Surname, _alex.Rating, _alex.YearsRefereeing),
+                    new(_morgan.Id, _morgan.Name, _morgan.Surname, _morgan.Rating, _morgan.YearsRefereeing),
+                    new(_sam.Id, _sam.Name, _sam.Surname, _sam.Rating, _sam.YearsRefereeing)
+                })
+        };
 
         // Act
         var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
             minYearsRefereeing: 1);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result.Result);
-        var actual = Assert.IsType<RefereesForRefereeGroupDTO>(okResult.Value);
+        var actual = Assert.IsType<List<RefereesForRefereeGroupDTO>>(okResult.Value);
         Assert.Equal(expected, actual);
     }
 
     [Fact]
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
-    public async Task GetRefereesForRefereeGroup_NoRefereesMeetMinimumYears_NotFound()
+    public async Task GetRefereesForRefereeGroup_NoRefereesMeetMinimumYears_ReturnsGamesWithoutReferees()
     {
         // Arrange
         var controller = CreateController();
 
         // Act
         var result = await controller.GetRefereesForRefereeGroup(
+            ResponsibleId,
             _football.Name,
             minYearsRefereeing: 7);
 
         // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
-        Assert.Equal(
-            "No referees are available for the selected game and filters.",
-            notFound.Value);
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var actual = Assert.IsType<List<RefereesForRefereeGroupDTO>>(okResult.Value);
+        Assert.Equal(2, actual.Count);
+        Assert.All(actual, game => Assert.Empty(game.Referees));
     }
 }
