@@ -11,27 +11,81 @@
             <p class="mp-eyebrow">MANIPLUS</p>
             <h1>Games</h1>
         </div>
-        <button class="mp-btn mp-btn-primary" id="hostTournamentButton" @onclick='() => Navigation.NavigateTo("tournaments/host")'>+ Host</button>
+        <button class="mp-btn mp-btn-primary" id="hostTournamentButton"
+                @onclick='() => Navigation.NavigateTo("tournaments/host")'>+ Host</button>
     </div>
 
     <div class="mp-tabs" role="tablist">
-        <button class="mp-tab @(tab == "games" ? "is-active" : "")" role="tab" aria-selected="@(tab == "games")" id="tabGames" @onclick='() => tab = "games"'>Tournaments & Games</button>
-        <button class="mp-tab @(tab == "referees" ? "is-active" : "")" role="tab" aria-selected="@(tab == "referees")" id="tabReferees" @onclick='() => tab = "referees"'>Referee Pool</button>
+        <button class="mp-tab @(tab == "games" ? "is-active" : "")" role="tab" aria-selected="@(tab == "games")"
+                id="tabGames" @onclick='() => tab = "games"'>Tournaments & Games</button>
+        <button class="mp-tab @(tab == "referees" ? "is-active" : "")" role="tab" aria-selected="@(tab == "referees")"
+                id="tabReferees" @onclick='() => tab = "referees"'>Referee Pool</button>
     </div>
 
     @if (tab == "games")
     {
-        <label class="mp-search">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
-            <input id="searchGames" placeholder="Search matches and tournaments" aria-label="Search matches and tournaments" @bind="search" @bind:event="oninput" />
-        </label>
+        <div class="mp-search">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="currentColor"
+                      d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
+            </svg>
+            <input id="searchGames" placeholder="Search matches and tournaments" aria-label="Search matches and tournaments"
+                   @bind="search" @bind:event="oninput" />
+            @if (!string.IsNullOrEmpty(search))
+            {
+                <button type="button" class="mp-icon-btn" aria-label="Clear search" @onclick="() => search = string.Empty">
+                    ×
+                </button>
+            }
+        </div>
         <div class="mp-chips" role="group" aria-label="Filter by sport">
             @foreach (var sport in new[] { "All" }.Concat(DemoData.Sports))
             {
-                <button class="mp-chip @(sportFilter == sport ? "is-active" : "")" aria-pressed="@(sportFilter == sport)" @onclick="() => sportFilter = sport">@sport</button>
+                <button class="mp-chip @(sportFilter == sport ? "is-active" : "")" aria-pressed="@(sportFilter == sport)"
+                        @onclick="() => sportFilter = sport">@sport</button>
+            }
+        </div>
+        <p class="mp-label">STATUS</p>
+
+        <div class="mp-chips" role="group" aria-label="Filter by status">
+            @foreach (var status in statuses)
+            {
+                <button class="mp-chip @(statusFilter == status ? "is-active" : "")" aria-pressed="@(statusFilter == status)"
+                        @onclick="() => statusFilter = status">
+                    @status
+                </button>
             }
         </div>
 
+        @if (!string.IsNullOrEmpty(search) || sportFilter != "All" || statusFilter != "All")
+        {
+            <button class="mp-btn mp-btn-ghost" @onclick="ResetFilters">
+                Reset filters
+            </button>
+        }
+        @if (!loading && error == null)
+        {
+            <p class="mp-muted" role="status" style="margin-bottom: 12px">
+                @ResultCount @(ResultCount == 1 ? "result" : "results")
+            </p>
+        }
+        @if (!loading && isCached)
+        {
+            <div class="mp-card" role="status" style="margin-bottom: 12px">
+                <span class="mp-pill is-amber">Cached data</span>
+
+                <p class="mp-title">Viewing saved results</p>
+
+                <p class="mp-muted">
+                    The server is unavailable.
+                    Cached information may not be up to date.
+                </p>
+
+                <button class="mp-btn mp-btn-ghost" style="margin-top: 12px" @onclick="LoadAsync">
+                    Refresh
+                </button>
+            </div>
+        }
         @if (loading)
         {
             <p class="mp-muted">Finding the latest events…</p>
@@ -51,15 +105,17 @@
         }
         else
         {
-            <ul class="mp-list" id="gamesList">
+            <ul class="mp-list mp-games-grid" id="gamesList">
                 @foreach (var t in FilteredTournaments)
                 {
                     <li class="mp-card mp-row">
-                        <span class="mp-date" aria-hidden="true"><b>@t.StartsAt.ToString("dd")</b><span>@t.StartsAt.ToString("MMM").ToUpper()</span></span>
+                        <span class="mp-date"
+                              aria-hidden="true"><b>@t.StartsAt.ToString("dd")</b><span>@t.StartsAt.ToString("MMM").ToUpper()</span></span>
                         <div class="mp-grow">
                             <p class="mp-title">@t.Name <span class="mp-pill is-blue">TOURNAMENT</span></p>
                             <p class="mp-muted">@t.SportName · @t.StartsAt.ToString("HH:mm") · @t.Location</p>
-                            <p class="mp-muted">@t.Teams.Count participating teams · @(t.RefereeGroup?.Name ?? "Referee pending")</p>
+                            <p class="mp-muted">@t.Teams.Count participating teams · @(t.RefereeGroup?.Name ?? "Referee pending")
+                            </p>
                         </div>
                         <span class="mp-pill">Open</span>
                     </li>
@@ -67,13 +123,20 @@
                 @foreach (var game in FilteredGames)
                 {
                     <li class="mp-card mp-row">
-                        <span class="mp-date" aria-hidden="true"><b>@game.Date.ToString("dd")</b><span>@game.Date.ToString("MMM").ToUpper()</span></span>
+                        <span class="mp-date"
+                              aria-hidden="true"><b>@game.Date.ToString("dd")</b><span>@game.Date.ToString("MMM").ToUpper()</span></span>
                         <div class="mp-grow">
-                            <p class="mp-title">@game.Name</p>
+                            <p class="mp-title">
+                                @game.Name
+                                <span class="mp-pill @(GetGameStatus(game) == "Pending" ? "is-amber" : "is-blue")">
+                                    @GetGameStatus(game)
+                                </span>
+                            </p>
                             <p class="mp-muted">@game.SportName · @game.Date.ToString("HH:mm") · @game.Place</p>
                             <p class="mp-muted">@TeamsText(game) · @RefereeText(game.Id)</p>
                         </div>
-                        <button class="mp-btn mp-btn-blue" id="openGame-@game.Id" aria-label="Manage @game.Name" @onclick='() => Navigation.NavigateTo($"games/{game.Id}")'>Manage</button>
+                        <button class="mp-btn mp-btn-blue" id="openGame-@game.Id" aria-label="Manage @game.Name"
+                                @onclick='() => Navigation.NavigateTo($"games/{game.Id}")'>Manage</button>
                     </li>
                 }
             </ul>
@@ -82,8 +145,12 @@
     else
     {
         <label class="mp-search">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
-            <input id="searchReferees" placeholder="Search referee groups" aria-label="Search referee groups" @bind="refereeSearch" @bind:event="oninput" />
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="currentColor"
+                      d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
+            </svg>
+            <input id="searchReferees" placeholder="Search referee groups" aria-label="Search referee groups"
+                   @bind="refereeSearch" @bind:event="oninput" />
         </label>
 
         <ul class="mp-list" id="refereeGroupsList">
@@ -100,8 +167,14 @@
                         <span class="mp-pill">✓ Available</span>
                     </div>
                     <div class="mp-form-row" style="margin:14px 0">
-                        <div><p class="mp-muted">Experience</p><p class="mp-title" style="font-size:.95rem">@group.Experience</p></div>
-                        <div><p class="mp-muted">Next available</p><p class="mp-title" style="font-size:.95rem">@group.NextAvailable</p></div>
+                        <div>
+                            <p class="mp-muted">Experience</p>
+                            <p class="mp-title" style="font-size:.95rem">@group.Experience</p>
+                        </div>
+                        <div>
+                            <p class="mp-muted">Next available</p>
+                            <p class="mp-title" style="font-size:.95rem">@group.NextAvailable</p>
+                        </div>
                     </div>
                     @if (assignedTo != null)
                     {
@@ -109,13 +182,15 @@
                     }
                     else if (NextGameFor(group) is { } next)
                     {
-                        <button class="mp-btn mp-btn-primary mp-btn-wide" aria-label="Assign @group.Name to @next.Name" @onclick="() => Assign(group, next)">Assign Referee Group</button>
+                        <button class="mp-btn mp-btn-primary mp-btn-wide" aria-label="Assign @group.Name to @next.Name"
+                                @onclick="() => Assign(group, next)">Assign Referee Group</button>
                         <p class="mp-muted" style="margin-top:6px">To: @next.Name · @next.Date.ToString("dd MMM")</p>
                     }
                     else
                     {
                         <button class="mp-btn mp-btn-primary mp-btn-wide" disabled>Assign Referee Group</button>
-                        <p class="mp-muted" style="margin-top:6px">No upcoming @group.SportName.ToLower() game without officials.</p>
+                        <p class="mp-muted" style="margin-top:6px">No upcoming @group.SportName.ToLower() game without officials.
+                        </p>
                     }
                 </li>
             }
@@ -129,21 +204,48 @@
     private string tab = "games";
     private List<GetGameDTO> games = new();
     private bool loading = true;
+    private bool isCached = false;
+    private int ResultCount =>
+    FilteredTournaments.Count() + FilteredGames.Count();
     private string? error;
     private string search = string.Empty, refereeSearch = string.Empty, sportFilter = "All";
+    private string statusFilter = "All";
+
+    private readonly string[] statuses =
+    {
+    "All", "Open", "Scheduled", "Pending"
+};
 
     private bool Matches(string sport, string text) =>
         (sportFilter == "All" || sport == sportFilter) &&
         (string.IsNullOrWhiteSpace(search) || text.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    private string GetGameStatus(GetGameDTO game)
+    {
+        if (game.Date <= DateTime.Now)
+            return "Past";
+
+        return Tournaments.AssignedReferees.ContainsKey(game.Id)
+            ? "Scheduled"
+            : "Pending";
+    }
+
+    private bool MatchesStatus(string status) =>
+        statusFilter == "All" || statusFilter == status;
+
     private IEnumerable<HostedTournament> FilteredTournaments =>
-        Tournaments.Tournaments.Where(t => Matches(t.SportName, $"{t.Name} {t.Location}"));
+        Tournaments.Tournaments.Where(t =>
+            Matches(t.SportName, $"{t.Name} {t.Location}") &&
+            MatchesStatus("Open"));
 
     private IEnumerable<GetGameDTO> FilteredGames =>
-        games.Where(g => Matches(g.SportName, $"{g.Name} {g.Place} {TeamsText(g)}"));
+        games.Where(g =>
+            Matches(g.SportName, $"{g.Name} {g.Place} {TeamsText(g)}") &&
+            MatchesStatus(GetGameStatus(g)));
 
     private IEnumerable<RefereeGroupInfo> FilteredGroups => DemoData.RefereeGroups
-        .Where(g => string.IsNullOrWhiteSpace(refereeSearch) || g.Name.Contains(refereeSearch.Trim(), StringComparison.OrdinalIgnoreCase));
+        .Where(g => string.IsNullOrWhiteSpace(refereeSearch) || g.Name.Contains(refereeSearch.Trim(),
+StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -157,6 +259,7 @@
         var result = await GameApi.GetGamesAsync();
         games = result.Games;
         error = result.Error;
+        isCached = result.IsCached;
         loading = false;
     }
 
@@ -164,6 +267,7 @@
     {
         search = string.Empty;
         sportFilter = "All";
+        statusFilter = "All";
     }
 
     private GetGameDTO? AssignedGame(RefereeGroupInfo group) =>
