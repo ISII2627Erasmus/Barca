@@ -74,9 +74,9 @@
         <div class="col-md-7">
             @if (lines.Count > 0)
             {
-                <EditForm Model="purchase" OnValidSubmit="OpenDialog">
+                <EditForm Model="purchase" OnValidSubmit="OpenDialog" novalidate>
                     <DataAnnotationsValidator />
-                    <ValidationSummary />
+                    <ValidationSummary id="ValidationError" />
 
                     <h5>Delivery address</h5>
                     <div class="row mb-3">

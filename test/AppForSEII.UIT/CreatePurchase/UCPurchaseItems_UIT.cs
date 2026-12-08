@@ -1,5 +1,7 @@
 using AppForSEII.UIT.Shared;
+using Microsoft.Data.SqlClient;
 using OpenQA.Selenium;
+using System.Text.Json;
 
 namespace AppForSEII.UIT.PurchaseItems;
 
@@ -13,7 +15,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     private readonly ListItemsForPurchase_PO _listItemsForPurchase;
     private readonly CreatePurchase_PO _createPurchase;
     private readonly DetailPurchase_PO _detailPurchase;
-    private readonly PurchaseTestDatabase _database = new();
 
     public UCPurchaseItems_UIT(ITestOutputHelper output) : base(output)
     {
@@ -37,7 +38,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         int quantity,
         string total)
     {
-        var inventory = _database.SetSeedItemsStock(5);
+
         var description = NewPurchaseDescription();
 
         try
@@ -54,7 +55,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(description, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -63,8 +64,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_BasicFlow_AllowsOptionalPurchaseDescription(string itemName)
     {
-        var inventory = _database.SetSeedItemsStock(5);
-        int? purchaseId = null;
 
         try
         {
@@ -77,8 +76,7 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.ConfirmPurchase();
             _detailPurchase.WaitForPage();
 
-            purchaseId = _detailPurchase.GetPurchaseId();
-            Assert.True(purchaseId.HasValue, "The created purchase should have an id in the URL.");
+            Assert.True(_detailPurchase.HasPurchaseId(), "The created purchase should have an id in the URL.");
             Assert.True(_detailPurchase.CheckPurchaseSummary(string.Empty, wrapped: false, total: "79.99 €"),
                 "A purchase without an optional description should still show the rest of its details.");
             Assert.True(_detailPurchase.CheckPurchasedItems(new List<string[]>
@@ -88,7 +86,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory, purchaseId);
+            SetAllItemsStock(100);
         }
     }
 
@@ -111,7 +109,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         string brand,
         string sport)
     {
-        var inventory = _database.SetSeedItemsStock(5);
+
         var description = NewPurchaseDescription();
 
         try
@@ -139,7 +137,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(description, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -156,7 +154,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         string brand,
         string sportName)
     {
-        var inventory = _database.SetSeedItemsStock(5);
+
         var description = NewPurchaseDescription();
 
         try
@@ -183,7 +181,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(description, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -209,7 +207,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         string invalidValue,
         string validValue)
     {
-        var inventory = _database.SetSeedItemsStock(5);
+
         var description = NewPurchaseDescription();
 
         try
@@ -236,7 +234,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(description, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -254,7 +252,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         string brand,
         string sportName)
     {
-        var inventory = _database.SetItemStock(itemName, 2);
+
         var description = NewPurchaseDescription();
 
         try
@@ -263,9 +261,8 @@ public class UCPurchaseItems_UIT : UC_UIT
             PrepareCreatePurchase(itemName, gender, sport);
             FillValidPurchaseForm(description, wrapped: false);
 
-            // The form contains a valid stock snapshot, then another shopper
-            // takes the last units before this confirmation is submitted.
-            _database.SetStock(inventory[0].ItemId, 0);
+            // The form contains a valid stock snapshot, then the stock is changed before confirmation.
+            SetAllItemsStock(0);
             _createPurchase.SubmitPurchase();
             _createPurchase.WaitForConfirmationDialog();
             Assert.True(_createPurchase.IsConfirmationDialogDisplayed(),
@@ -281,7 +278,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(description, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -306,18 +303,17 @@ public class UCPurchaseItems_UIT : UC_UIT
     public void UC1_AF1_NoAvailableItems_InformsUser(int unavailableStock)
     {
         Assert.Equal(0, unavailableStock);
-        var inventory = _database.SetAllItemStock(unavailableStock);
 
         try
         {
-            OpenPurchaseItems();
+            OpenPurchaseItems(unavailableStock);
             Assert.True(_listItemsForPurchase.CheckNoAvailableItemsMessage(),
                 "The user should be informed when the entire catalogue is out of stock.");
             Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -327,7 +323,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF_RemoveSelectedItem_EmptiesCartAndDisablesSave(string itemName, string gender, string sport)
     {
-        var inventory = _database.SetSeedItemsStock(5);
 
         try
         {
@@ -343,7 +338,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -353,7 +348,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF_ClearPurchaseCart_RemovesAllSelectedItems(string firstItem, string secondItem)
     {
-        var inventory = _database.SetSeedItemsStock(5);
 
         try
         {
@@ -369,7 +363,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -379,7 +373,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF_ClearFilters_RestoresAvailableItems(string gender, string sport)
     {
-        var inventory = _database.SetSeedItemsStock(5);
 
         try
         {
@@ -392,7 +385,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory);
+            SetAllItemsStock(100);
         }
     }
 
@@ -401,7 +394,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_PurchaseConfirmationCanBeCancelled(string itemName)
     {
-        var inventory = _database.SetSeedItemsStock(5);
 
         try
         {
@@ -419,18 +411,56 @@ public class UCPurchaseItems_UIT : UC_UIT
         }
         finally
         {
-            _database.DeletePurchaseAndRestoreInventory(string.Empty, inventory);
+            SetAllItemsStock(100);
         }
     }
 
-    private void OpenPurchaseItems()
+    private void OpenPurchaseItems(int availableStock = 100)
     {
+        SetAllItemsStock(availableStock);
         Perform_login(CustomerEmail, CustomerPassword);
 
         var purchaseItemsLink = By.Id("CreatePurchase");
         _listItemsForPurchase.WaitForBeingClickable(purchaseItemsLink);
         _driver.FindElement(purchaseItemsLink).Click();
         _listItemsForPurchase.WaitForItemsToLoad();
+    }
+
+    private static void SetAllItemsStock(int quantity)
+    {
+        if (quantity != 0 && quantity != 100)
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+
+        var repositoryDirectory = FindRepositoryDirectory();
+        var settingsPath = Path.Combine(repositoryDirectory, "src", "AppForSEII.API", "appsettings.json");
+        using var settings = JsonDocument.Parse(File.ReadAllText(settingsPath));
+        var connectionString = settings.RootElement.GetProperty("ConnectionStrings")
+            .GetProperty("DefaultConnection").GetString()
+            ?? throw new InvalidOperationException("The DefaultConnection setting is missing.");
+
+        var scriptPath = Path.Combine(repositoryDirectory, "test", "AppForSEII.UIT", "CreatePurchase",
+            $"dbo.Items.QuantityAvailableForPurchase{quantity}.sql");
+        using var connection = new SqlConnection(connectionString);
+        connection.Open();
+        using var command = new SqlCommand(File.ReadAllText(scriptPath), connection);
+        command.ExecuteNonQuery();
+    }
+
+    private static string FindRepositoryDirectory()
+    {
+        foreach (var startPath in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            var directory = new DirectoryInfo(startPath);
+            while (directory is not null)
+            {
+                if (File.Exists(Path.Combine(directory.FullName, "src", "AppForSEII.API", "appsettings.json")))
+                    return directory.FullName;
+
+                directory = directory.Parent;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not find the API appsettings.json file.");
     }
 
     private void FillValidPurchaseForm(string description, bool wrapped) =>
