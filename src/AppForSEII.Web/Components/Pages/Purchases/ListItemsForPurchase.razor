@@ -62,7 +62,7 @@
                 <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync" disabled="@isLoading">
                     Search items
                 </button>
-                <button class="btn btn-outline-secondary" @onclick="ClearFiltersAsync" disabled="@isLoading">
+                <button class="btn btn-outline-secondary" id="ClearItemFilters" @onclick="ClearFiltersAsync" disabled="@isLoading">
                     Clear
                 </button>
             </div>
@@ -228,10 +228,12 @@
         }
         catch (ApiException)
         {
+            items.Clear();
             errorMessage = "The purchase items could not be loaded. Please try again.";
         }
         catch (HttpRequestException)
         {
+            items.Clear();
             errorMessage = "The purchase service is unavailable. Please try again later.";
         }
         finally

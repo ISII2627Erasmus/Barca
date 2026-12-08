@@ -1,126 +1,120 @@
 using AppForSEII.UIT.Shared;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
 
 namespace AppForSEII.UIT.PurchaseItems;
 
 public class ListItemsForPurchase_PO : PageObject
 {
-    private readonly By _genderFilterBy = By.Id("GenderFilter");
-    private readonly By _sportFilterBy = By.Id("SportFilter");
-    private readonly By _searchItemsBy = By.Id("SearchAvailableItems");
-    private readonly By _purchaseCartBy = By.Id("PurchaseCart");
-    private readonly By _saveSelectionBy = By.Id("SavePurchaseSelection");
-    private readonly By _tableOfItemsBy = By.Id("TableOfItems");
-    private readonly By _selectedItemsBy = By.Id("SelectedItems");
+    private readonly By _genderBy = By.Id("GenderFilter");
+    private readonly By _sportBy = By.Id("SportFilter");
+    private readonly By _searchBy = By.Id("SearchAvailableItems");
+    private readonly By _clearFiltersBy = By.Id("ClearItemFilters");
+    private readonly By _cartBy = By.Id("PurchaseCart");
+    private readonly By _saveBy = By.Id("SavePurchaseSelection");
+    private readonly By _itemsTableBy = By.Id("TableOfItems");
+    private readonly By _cartTableBy = By.Id("SelectedItems");
     private readonly By _clearCartBy = By.Id("ClearPurchaseCart");
     private readonly By _emptyCartBy = By.Id("EmptyPurchaseCart");
-    private readonly By _noItemsMatchFiltersBy = By.Id("NoItemsMatchFilters");
-    private readonly By _noAvailableItemsBy = By.Id("NoAvailablePurchaseItems");
-    private readonly By _loadingStatusBy = By.CssSelector("[role='status']");
-    private readonly By _errorMessageBy = By.CssSelector(".purchase-items-page .alert-danger");
+    private readonly By _noMatchesBy = By.Id("NoItemsMatchFilters");
+    private readonly By _noAvailableBy = By.Id("NoAvailablePurchaseItems");
+    private readonly By _loadingBy = By.CssSelector("[role='status']");
+    private readonly By _itemsErrorBy = By.CssSelector(".purchase-items-page .alert-danger");
 
-    private IWebElement _genderFilter() => _driver.FindElement(_genderFilterBy);
-    private IWebElement _sportFilter() => _driver.FindElement(_sportFilterBy);
-    private IWebElement _searchItemsButton() => _driver.FindElement(_searchItemsBy);
-    private IWebElement _purchaseCartButton() => _driver.FindElement(_purchaseCartBy);
-    private IWebElement _saveSelectionButton() => _driver.FindElement(_saveSelectionBy);
-    private IWebElement _clearCartButton() => _driver.FindElement(_clearCartBy);
+    private IWebElement FindGender() => _driver.FindElement(_genderBy);
+    private IWebElement FindSport() => _driver.FindElement(_sportBy);
+    private IWebElement FindCart() => _driver.FindElement(_cartBy);
+    private IWebElement FindSave() => _driver.FindElement(_saveBy);
 
-    public ListItemsForPurchase_PO(IWebDriver driver, ITestOutputHelper output)
-        : base(driver, output)
+    public ListItemsForPurchase_PO(IWebDriver driver, ITestOutputHelper output) : base(driver, output)
     {
     }
 
     public void WaitForItemsToLoad()
     {
-        WaitForSearchResults(string.Empty, string.Empty);
+        new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(driver =>
+            driver.FindElements(_itemsTableBy).Any(element => element.Displayed)
+            || driver.FindElements(_noAvailableBy).Any(element => element.Displayed)
+            || driver.FindElements(_noMatchesBy).Any(element => element.Displayed)
+            || driver.FindElements(_itemsErrorBy).Any(element => element.Displayed));
     }
 
-    public void SearchItems(string genderSelected, string sportSelected)
+    public void SearchItems(string gender, string sport)
     {
-        WaitForBeingVisible(_genderFilterBy);
+        WaitForBeingVisible(_genderBy);
+        SelectFilter(FindGender(), gender);
+        SelectFilter(FindSport(), sport);
+        WaitForBeingClickable(_searchBy);
+        _driver.FindElement(_searchBy).Click();
+        WaitForLoadingToFinish();
+    }
 
-        SelectFilter(_genderFilter(), genderSelected);
-        SelectFilter(_sportFilter(), sportSelected);
-
-        WaitForBeingClickable(_searchItemsBy);
-        _searchItemsButton().Click();
-        WaitForSearchResults(genderSelected, sportSelected);
+    public void ClearFilters()
+    {
+        WaitForBeingClickable(_clearFiltersBy);
+        _driver.FindElement(_clearFiltersBy).Click();
+        WaitForLoadingToFinish();
     }
 
     public void SelectItems(List<string> itemNames)
     {
         foreach (var itemName in itemNames)
-        {
-            IWebElement itemRow = FindItemRow(_tableOfItemsBy, itemName);
-            IWebElement addButton = itemRow.FindElement(By.CssSelector("button[id^='itemToPurchase_']"));
-            string addButtonId = addButton.GetAttribute("id")
-                ?? throw new NoSuchElementException($"The add button for '{itemName}' has no id.");
-            WaitForBeingClickable(By.Id(addButtonId));
-            addButton.Click();
-        }
+            FindItemRow(_itemsTableBy, itemName)
+                .FindElement(By.CssSelector("button[id^='itemToPurchase_']")).Click();
     }
 
     public void ShowPurchaseCart()
     {
-        WaitForBeingClickable(_purchaseCartBy);
-        _purchaseCartButton().Click();
+        WaitForBeingClickable(_cartBy);
+        FindCart().Click();
     }
 
     public void ModifyPurchaseCart(string itemName)
     {
         ShowPurchaseCart();
-
-        IWebElement itemRow = FindItemRow(_selectedItemsBy, itemName);
-        IWebElement removeButton = itemRow.FindElement(By.CssSelector("button[id^='ItemSelected_']"));
-        string removeButtonId = removeButton.GetAttribute("id")
-            ?? throw new NoSuchElementException($"The remove button for '{itemName}' has no id.");
-        WaitForBeingClickable(By.Id(removeButtonId));
-        removeButton.Click();
+        FindItemRow(_cartTableBy, itemName)
+            .FindElement(By.CssSelector("button[id^='ItemSelected_']")).Click();
     }
 
     public void ClearPurchaseCart()
     {
         ShowPurchaseCart();
         WaitForBeingClickable(_clearCartBy);
-        _clearCartButton().Click();
+        _driver.FindElement(_clearCartBy).Click();
     }
 
     public void SaveSelection()
     {
-        WaitForBeingClickable(_saveSelectionBy);
-        _saveSelectionButton().Click();
-
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-        wait.Until(_ => new Uri(_driver.Url).AbsolutePath.TrimEnd('/') == "/purchases/createpurchase");
+        WaitForBeingClickable(_saveBy);
+        FindSave().Click();
+        new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(
+            driver => new Uri(driver.Url).AbsolutePath.TrimEnd('/') == "/purchases/createpurchase");
     }
 
-    public bool CheckListOfItems(List<string[]> expectedItems)
-    {
-        return CheckBodyTable(expectedItems, _tableOfItemsBy);
-    }
+    public bool CheckListOfItems(List<string[]> expectedItems) =>
+        CheckBodyTable(expectedItems, _itemsTableBy);
 
-    public bool CheckPurchaseCartItems(List<string[]> expectedItems)
-    {
-        return CheckBodyTable(expectedItems, _selectedItemsBy);
-    }
+    public bool CheckPurchaseCartItems(List<string[]> expectedItems) =>
+        CheckBodyTable(expectedItems, _cartTableBy);
 
-    public bool CheckPurchaseCartPrice(string expectedPrice)
-    {
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-        return wait.Until(_ => _purchaseCartButton().Text.Contains(expectedPrice, StringComparison.Ordinal));
-    }
+    public bool CheckPurchaseCartPrice(string expectedPrice) =>
+        FindCart().Text.Contains(expectedPrice);
 
     public bool CheckSaveSelectionDisabled()
     {
-        WaitForBeingVisible(_saveSelectionBy);
-        return !_saveSelectionButton().Enabled;
+        WaitForBeingVisible(_saveBy);
+        return !FindSave().Enabled;
     }
 
-    public bool CheckItemAddDisabled(string itemName)
+    public bool CheckSaveSelectionEnabled()
     {
-        IWebElement itemRow = FindItemRow(_tableOfItemsBy, itemName);
-        return !itemRow.FindElement(By.CssSelector("button[id^='itemToPurchase_']")).Enabled;
+        WaitForBeingVisible(_saveBy);
+        return FindSave().Enabled;
     }
+
+    public bool CheckItemAddDisabled(string itemName) =>
+        !FindItemRow(_itemsTableBy, itemName)
+            .FindElement(By.CssSelector("button[id^='itemToPurchase_']")).Enabled;
 
     public bool CheckEmptyPurchaseCart()
     {
@@ -128,71 +122,33 @@ public class ListItemsForPurchase_PO : PageObject
         return _driver.FindElement(_emptyCartBy).Displayed;
     }
 
-    public bool CheckNoItemsMessage()
+    public bool CheckNoMatchingItemsMessage()
     {
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-        return wait.Until(_ =>
-            _driver.FindElements(_noItemsMatchFiltersBy).Any(element => element.Displayed)
-            || _driver.FindElements(_noAvailableItemsBy).Any(element => element.Displayed));
+        WaitForBeingVisible(_noMatchesBy);
+        return _driver.FindElement(_noMatchesBy).Displayed;
     }
 
-    public string GetItemsErrorMessage()
+    public bool CheckNoAvailableItemsMessage()
     {
-        WaitForBeingVisible(_errorMessageBy);
-        return _driver.FindElement(_errorMessageBy).Text;
+        WaitForBeingVisible(_noAvailableBy);
+        return _driver.FindElement(_noAvailableBy).Displayed;
     }
 
-    private void SelectFilter(IWebElement selectElement, string selectedText)
+    private static void SelectFilter(IWebElement filter, string selectedText)
     {
-        var select = new SelectElement(selectElement);
+        var select = new SelectElement(filter);
         if (string.IsNullOrWhiteSpace(selectedText))
-        {
             select.SelectByValue(string.Empty);
-        }
         else
-        {
             select.SelectByText(selectedText);
-        }
     }
 
-    private IWebElement FindItemRow(By tableBy, string itemName)
-    {
-        WaitForBeingVisible(tableBy);
-        return _driver.FindElements(tableBy)
-            .SelectMany(table => table.FindElements(By.CssSelector("tbody tr")))
-            .FirstOrDefault(row => string.Equals(
-                row.FindElement(By.CssSelector("td:first-child")).Text.Trim(),
-                itemName,
-                StringComparison.OrdinalIgnoreCase))
-            ?? throw new NoSuchElementException($"Item '{itemName}' was not found in the table.");
-    }
+    private IWebElement FindItemRow(By tableBy, string itemName) =>
+        _driver.FindElement(tableBy).FindElements(By.CssSelector("tbody tr"))
+            .First(row => row.FindElement(By.TagName("td")).Text.Trim()
+                .Equals(itemName, StringComparison.OrdinalIgnoreCase));
 
-    private void WaitForSearchResults(string genderSelected, string sportSelected)
-    {
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-        wait.Until(_ =>
-        {
-            if (_driver.FindElements(_loadingStatusBy).Any(element => element.Displayed))
-                return false;
-
-            if (_driver.FindElements(_tableOfItemsBy).FirstOrDefault(element => element.Displayed) is { } table)
-            {
-                return table.FindElements(By.CssSelector("tbody tr")).All(row =>
-                {
-                    var cells = row.FindElements(By.TagName("td"));
-                    return cells.Count >= 6
-                        && (string.IsNullOrWhiteSpace(genderSelected)
-                            || string.Equals(cells[2].Text.Trim(), genderSelected, StringComparison.OrdinalIgnoreCase))
-                        && (string.IsNullOrWhiteSpace(sportSelected)
-                            || string.Equals(cells[5].Text.Trim(), sportSelected, StringComparison.OrdinalIgnoreCase));
-                });
-            }
-
-            if (!string.IsNullOrWhiteSpace(genderSelected) || !string.IsNullOrWhiteSpace(sportSelected))
-                return _driver.FindElements(_noItemsMatchFiltersBy).Any(element => element.Displayed);
-
-            return _driver.FindElements(_noAvailableItemsBy).Any(element => element.Displayed)
-                || _driver.FindElements(_errorMessageBy).Any(element => element.Displayed);
-        });
-    }
+    private void WaitForLoadingToFinish() =>
+        new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(
+            driver => !driver.FindElements(_loadingBy).Any(element => element.Displayed));
 }
