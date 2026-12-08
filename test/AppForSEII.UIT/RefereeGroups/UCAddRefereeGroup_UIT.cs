@@ -80,8 +80,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.False(_select.NextIsEnabled());
         }
 
-        // [Fact(Skip = "First run dbo.RefereeGroups.UITTest.sql to prepare the test referee group, then enable this test.")]
-        [Fact]
+        [Fact(Skip = "First run dbo.RefereeGroups.UITTest.sql to prepare the test referee group, then enable this test.")]
+        // [Fact]/
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_BasicFlow_DetailsShowTheGroup()
         {
