@@ -62,7 +62,7 @@
                 <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync" disabled="@isLoading">
                     Search items
                 </button>
-                <button class="btn btn-outline-secondary" @onclick="ClearFiltersAsync" disabled="@isLoading">
+                <button class="btn btn-outline-secondary" id="ClearItemFilters" @onclick="ClearFiltersAsync" disabled="@isLoading">
                     Clear
                 </button>
             </div>
@@ -120,11 +120,11 @@
             <p class="text-muted">
                 @if (hasLoadedCatalog && (selectedGender.HasValue || !string.IsNullOrWhiteSpace(selectedSport)))
                 {
-                    <span>No items match the selected filters.</span>
+                    <span id="NoItemsMatchFilters">No items match the selected filters.</span>
                 }
                 else
                 {
-                    <span>There are no items currently available for purchase.</span>
+                    <span id="NoAvailablePurchaseItems">There are no items currently available for purchase.</span>
                 }
             </p>
         }
@@ -137,7 +137,7 @@
                 <h2 id="cart-heading" class="h4">Purchase Cart</h2>
                 @if (PurchaseState.SelectedCount == 0)
                 {
-                    <p class="text-muted mb-0">Your cart is empty. Add an available item to begin.</p>
+                    <p class="text-muted mb-0" id="EmptyPurchaseCart">Your cart is empty. Add an available item to begin.</p>
                 }
                 else
                 {
@@ -178,7 +178,7 @@
                     </div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <strong>Estimated total for one of each: @FormatPrice(PurchaseState.TotalPrice)</strong>
-                        <button class="btn btn-outline-danger" @onclick="ClearCart">Clear cart</button>
+                        <button class="btn btn-outline-danger" id="ClearPurchaseCart" @onclick="ClearCart">Clear cart</button>
                     </div>
                 }
             </div>
@@ -228,10 +228,12 @@
         }
         catch (ApiException)
         {
+            items.Clear();
             errorMessage = "The purchase items could not be loaded. Please try again.";
         }
         catch (HttpRequestException)
         {
+            items.Clear();
             errorMessage = "The purchase service is unavailable. Please try again later.";
         }
         finally
