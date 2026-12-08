@@ -6,11 +6,13 @@ namespace AppForSEII.UIT.RefereeGroups
     public class UCAddRefereeGroup_UIT : UC_UIT
     {
         private readonly SelectRefereesForRefereeGroup_PO _select;
+        private readonly DetailRefereeGroup_PO _detailRefereeGroup;
 
         public UCAddRefereeGroup_UIT(ITestOutputHelper output) : base(output)
         {
             Initial_step_opening_the_web_page();
             _select = new SelectRefereesForRefereeGroup_PO(_driver, _output);
+            _detailRefereeGroup = new DetailRefereeGroup_PO(_driver, _output);
         }
 
         private void Login(string email, string password)
@@ -76,6 +78,23 @@ namespace AppForSEII.UIT.RefereeGroups
             _select.RemoveReferee("Mina Patel");
             Assert.Equal(new[] { "Jordan Lee" }, _select.SelectedRefereeNames());
             Assert.False(_select.NextIsEnabled());
+        }
+
+        [Fact(Skip = "First run dbo.RefereeGroups.UITTest.sql to prepare the test referee group, then enable this test.")]
+        // [Fact]/
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC_AddRefereeGroup_BasicFlow_DetailsShowTheGroup()
+        {
+            Login("petra@alu.uclm.es", "Password1234%");
+            _detailRefereeGroup.OpenRefereeGroup("900");
+
+            Assert.True(_detailRefereeGroup.CheckRefereeGroup(
+                "UIT Test", "Futsal League Match", "Futsal", "Albacete Sports Hall"));
+            Assert.True(_detailRefereeGroup.CheckAssignments(new List<string[]>
+            {
+                new[] { "Aitana", "Ruiz", "3", "4 / 5", "Referee", "Main official", "Pending" },
+                new[] { "Lucas", "Martin", "1", "2 / 5", "Referee", "Main official", "Pending" }
+            }));
         }
 
     }
