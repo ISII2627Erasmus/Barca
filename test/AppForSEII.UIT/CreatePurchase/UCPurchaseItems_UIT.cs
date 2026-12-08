@@ -13,7 +13,6 @@ public class UCPurchaseItems_UIT : UC_UIT
     private readonly ListItemsForPurchase_PO _listItemsForPurchase;
     private readonly CreatePurchase_PO _createPurchase;
     private readonly DetailPurchase_PO _detailPurchase;
-    private readonly PurchaseTestDatabase _database = new();
 
     public UCPurchaseItems_UIT(ITestOutputHelper output) : base(output)
     {
