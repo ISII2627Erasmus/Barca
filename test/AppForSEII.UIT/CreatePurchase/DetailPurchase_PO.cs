@@ -30,6 +30,12 @@ public class DetailPurchase_PO : PageObject
         WaitForBeingVisible(_totalPriceBy);
         bool result = !string.IsNullOrWhiteSpace(FindNameSurname().Text);
         var actualDate = DateTime.Parse(FindPurchaseDate().Text, CultureInfo.InvariantCulture);
+
+        var actualDate = DateTime.ParseExact(
+            FindPurchaseDate().Text,
+            "dd/MM/yyyy HH:mm:ss",
+            CultureInfo.InvariantCulture);
+
         result = result && Math.Abs((actualDate - DateTime.UtcNow).TotalMinutes) < 1;
         result = result && FindDescription().Text == (string.IsNullOrWhiteSpace(description) ? "-" : description);
         result = result && FindWrapped().Text == (wrapped ? "Yes" : "No");
