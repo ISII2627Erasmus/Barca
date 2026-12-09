@@ -1,0 +1,269 @@
+@page "/games/{Id:int}/referee"
+@layout AppForSEII.MAUI.Components.Layout.FullScreenLayout
+@implements IDisposable
+@inject GameApiService GameApi
+@inject RefereeMatchState Match
+@inject RefereeDeviceService Device
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Referee Mode</PageTitle>
+
+<div class="rm-page">
+    @if (loading)
+    {
+        <p class="rm-message">Loading match…</p>
+    }
+    else if (error != null)
+    {
+        <div class="rm-message">
+            <p role="alert">@error</p>
+            <button class="rm-text-btn" @onclick="BackToDetails">Back to Match Details</button>
+        </div>
+    }
+    else if (Match.IsFinished)
+    {
+        <section class="rm-summary" aria-labelledby="summaryTitle">
+            <p class="rm-summary-label">FULL TIME · @gameName.ToUpper()</p>
+            <h1 id="summaryTitle" class="rm-summary-result">@ResultText</h1>
+
+            <div class="rm-summary-board" aria-label="Final score @Match.HomeName @Match.HomeScore, @Match.AwayName @Match.AwayScore">
+                <div class="rm-summary-team is-home @(Winner == TeamSide.Home ? "is-winner" : "")">
+                    <span class="rm-summary-name">@Match.HomeName</span>
+                    <span class="rm-summary-number">@Match.HomeScore</span>
+                    <span class="rm-summary-pill">@(Winner == TeamSide.Home ? "WINNER" : Winner == null ? "DRAW" : " ")</span>
+                </div>
+                <span class="rm-summary-dash" aria-hidden="true">:</span>
+                <div class="rm-summary-team is-away @(Winner == TeamSide.Away ? "is-winner" : "")">
+                    <span class="rm-summary-name">@Match.AwayName</span>
+                    <span class="rm-summary-number">@Match.AwayScore</span>
+                    <span class="rm-summary-pill">@(Winner == TeamSide.Away ? "WINNER" : Winner == null ? "DRAW" : " ")</span>
+                </div>
+            </div>
+
+            <div class="rm-summary-stats">
+                <span><b>@FormatClock(Match.Elapsed)</b> playing time</span>
+                <span><b>@Match.History.Count</b> scoring @(Match.History.Count == 1 ? "action" : "actions")</span>
+            </div>
+
+            @if (Match.History.Any())
+            {
+                <ol class="rm-timeline" aria-label="Score timeline">
+                    @{ var home = 0; var away = 0; }
+                    @foreach (var action in Match.History)
+                    {
+                        if (action.Side == TeamSide.Home) home += action.Points; else away += action.Points;
+                        <li class="@(action.Side == TeamSide.Home ? "is-home" : "is-away")">
+                            <span class="rm-timeline-time">@FormatClock(action.MatchTime)</span>
+                            <span>+@action.Points @Match.NameOf(action.Side)</span>
+                            <b>@home–@away</b>
+                        </li>
+                    }
+                </ol>
+            }
+
+            <div class="rm-summary-actions">
+                <button class="rm-summary-btn" id="summaryBackToDetails" @onclick="BackToDetails">Back to Match Details</button>
+                <button class="rm-summary-btn is-ghost" id="summaryNewMatch" @onclick="StartAgain">Start a new count</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <header class="rm-top">
+            <div class="rm-top-title">
+                @* Leaves without ending the match; Match Details then offers "Resume Referee Mode". *@
+                <button class="rm-exit" id="exitRefereeMode" aria-label="Leave Referee Mode without ending the match" @onclick="BackToDetails">‹ Exit</button>
+                <span class="rm-badge">REFEREE MODE</span>
+                <span class="rm-game-name">@gameName</span>
+            </div>
+
+            @* Long press (1 s) so the match is never ended by accident. Releasing early cancels. *@
+            <button class="rm-end @(pressingEnd ? "is-pressing" : "")" id="endMatch"
+                    aria-label="End match. Press and hold for one second."
+                    @onpointerdown="StartEndPress" @onpointerup="CancelEndPress"
+                    @onpointerleave="CancelEndPress" @onpointercancel="CancelEndPress"
+                    @onkeydown="OnEndKeyDown" @onkeyup="OnEndKeyUp"
+                    @onpointerdown:preventDefault="true" @oncontextmenu:preventDefault="true">
+                <svg class="rm-ring" viewBox="0 0 36 36" aria-hidden="true">
+                    <circle class="rm-ring-track" cx="18" cy="18" r="16" />
+                    <circle class="rm-ring-fill" cx="18" cy="18" r="16" />
+                </svg>
+                <span>@(pressingEnd ? "Hold…" : "End match")</span>
+            </button>
+        </header>
+
+        <main class="rm-halves">
+            <button class="rm-half is-home" id="scoreHome" aria-label="Add a point to @Match.HomeName. Score @Match.HomeScore."
+                    @onclick="() => Score(TeamSide.Home)">
+                <span class="rm-team-tag is-home">@Match.HomeName</span>
+                <span class="rm-score">@Match.HomeScore</span>
+                <span class="rm-hint">Tap to add +1</span>
+                @if (flashSide == TeamSide.Home)
+                {
+                    <span class="rm-flash is-home" @key="flashCount" aria-hidden="true"></span>
+                }
+            </button>
+
+            <div class="rm-center">
+                <p class="rm-clock @(Match.IsRunning ? "" : "is-paused")" id="matchClock" role="timer" aria-live="off">@FormatClock(Match.Elapsed)</p>
+                <p class="rm-paused-label">@(Match.IsRunning ? " " : Match.HasStarted ? "PAUSED" : "READY")</p>
+                <button class="rm-clock-btn @(Match.IsRunning ? "is-running" : "")" id="toggleClock" @onclick="ToggleClock"
+                        aria-label="@(Match.IsRunning ? "Pause the clock" : "Start the clock")">
+                    @(Match.IsRunning ? "Pause" : "Start")
+                </button>
+            </div>
+
+            <button class="rm-half is-away" id="scoreAway" aria-label="Add a point to @Match.AwayName. Score @Match.AwayScore."
+                    @onclick="() => Score(TeamSide.Away)">
+                <span class="rm-team-tag is-away">@Match.AwayName</span>
+                <span class="rm-score">@Match.AwayScore</span>
+                <span class="rm-hint">Tap to add +1</span>
+                @if (flashSide == TeamSide.Away)
+                {
+                    <span class="rm-flash is-away" @key="flashCount" aria-hidden="true"></span>
+                }
+            </button>
+        </main>
+
+        <footer class="rm-bottom">
+            <p class="rm-last" aria-live="polite" id="lastAction">@LastActionText</p>
+            <button class="rm-undo" id="undo" disabled="@(!Match.History.Any())" @onclick="UndoAsync"
+                    aria-label="Undo last point">↶ Undo</button>
+            <p class="rm-last rm-count">@Match.History.Count @(Match.History.Count == 1 ? "action" : "actions") in history</p>
+        </footer>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private bool loading = true;
+    private string? error;
+    private string gameName = string.Empty;
+    private string? lastAction;
+
+    private TeamSide? flashSide;
+    private int flashCount;
+
+    private bool pressingEnd;
+    private CancellationTokenSource? endPress;
+    private System.Threading.Timer? clockTimer;
+
+    private const int EndHoldMilliseconds = 1000;
+
+    private string LastActionText => lastAction ?? "Tap a team's half to add a point.";
+
+    private TeamSide? Winner => Match.HomeScore == Match.AwayScore
+        ? null
+        : Match.HomeScore > Match.AwayScore ? TeamSide.Home : TeamSide.Away;
+
+    private string ResultText => Match.HomeScore == Match.AwayScore
+        ? "Draw"
+        : $"{(Match.HomeScore > Match.AwayScore ? Match.HomeName : Match.AwayName)} win";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await GameApi.GetGameAsync(Id);
+        if (result.Game == null)
+        {
+            error = result.Error;
+            loading = false;
+            return;
+        }
+
+        var game = result.Game;
+        gameName = game.Name;
+        Match.Load(game.Id,
+            game.InvitedTeams.ElementAtOrDefault(0)?.TeamName ?? "Home",
+            game.InvitedTeams.ElementAtOrDefault(1)?.TeamName ?? "Away");
+
+        Device.EnterMatchMode();
+        // Redraw the clock four times a second while the page is open.
+        clockTimer = new System.Threading.Timer(_ => InvokeAsync(StateHasChanged), null, 0, 250);
+        loading = false;
+    }
+
+    private async Task Score(TeamSide side)
+    {
+        if (Match.IsFinished) return;
+
+        Match.AddPoint(side);
+        Device.ScorePulse();
+        lastAction = $"+1 {Match.NameOf(side)} at {FormatClock(Match.Elapsed)}";
+        await FlashAsync(side);
+    }
+
+    private async Task UndoAsync()
+    {
+        var undone = Match.Undo();
+        if (undone == null) return;
+
+        lastAction = $"Undone: +{undone.Points} {Match.NameOf(undone.Side)}";
+        await Device.UndoPulseAsync();
+    }
+
+    private void ToggleClock() => Match.ToggleClock();
+
+    // The flash element gets a new key on every tap, so the animation restarts even on fast taps.
+    private async Task FlashAsync(TeamSide side)
+    {
+        flashSide = side;
+        var mine = ++flashCount;
+        StateHasChanged();
+        await Task.Delay(350);
+        if (mine == flashCount) flashSide = null;
+    }
+
+    private async Task StartEndPress()
+    {
+        if (pressingEnd) return;
+
+        pressingEnd = true;
+        endPress = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(EndHoldMilliseconds, endPress.Token);
+            Match.End();
+            Device.EndPulse();
+        }
+        catch (TaskCanceledException)
+        {
+            // Released before one second: nothing happens.
+        }
+        finally
+        {
+            pressingEnd = false;
+        }
+    }
+
+    private void CancelEndPress() => endPress?.Cancel();
+
+    // Keyboard users can hold Enter or Space instead of the pointer.
+    private async Task OnEndKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " " && !e.Repeat) await StartEndPress();
+    }
+
+    private void OnEndKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") CancelEndPress();
+    }
+
+    // Load resets the score because the previous count is finished.
+    private void StartAgain()
+    {
+        Match.Load(Id, Match.HomeName, Match.AwayName);
+        lastAction = null;
+    }
+
+    private void BackToDetails() => Navigation.NavigateTo($"games/{Id}");
+
+    private static string FormatClock(TimeSpan t) => $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
+
+    public void Dispose()
+    {
+        clockTimer?.Dispose();
+        endPress?.Cancel();
+        Device.LeaveMatchMode();
+    }
+}

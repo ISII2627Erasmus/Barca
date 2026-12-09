@@ -1,0 +1,49 @@
+@page "/shop/cart"
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Your Cart</PageTitle>
+
+<div class="mp-page mp-wizard">
+    <div class="mp-wizard-head">
+        <button class="mp-icon-btn" id="backToShop" aria-label="Back to Sport Shop" @onclick='() => Navigation.NavigateTo("shop")'>‹</button>
+        <h1>Your Cart</h1>
+    </div>
+
+    @if (!Cart.Lines.Any())
+    {
+        <div class="mp-empty" id="emptyCart">
+            <p class="mp-title">Your cart is empty</p>
+            <p class="mp-muted">Find your next game-day essential in the shop.</p>
+            <button class="mp-btn mp-btn-primary" style="margin-top:14px" @onclick='() => Navigation.NavigateTo("shop")'>Browse equipment</button>
+        </div>
+    }
+    else
+    {
+        <ul class="mp-list" id="cartLines">
+            @foreach (var line in Cart.Lines)
+            {
+                <li class="mp-card mp-row">
+                    <span class="mp-avatar" aria-hidden="true">@ShopIcons.For(line.Item.SportName)</span>
+                    <div class="mp-grow">
+                        <p class="mp-title">@line.Item.Name</p>
+                        <p class="mp-muted">Size @(line.Item.Size ?? "-") · Qty @line.Quantity</p>
+                    </div>
+                    <p class="mp-price">€@line.LineTotal.ToString("0.00")</p>
+                    <button class="mp-btn mp-btn-ghost" aria-label="Remove @line.Item.Name" @onclick="() => Cart.Remove(line.Item.Id)">Remove</button>
+                </li>
+            }
+        </ul>
+
+        <section class="mp-card" style="margin-top:16px">
+            <p class="mp-success" style="margin-bottom:8px">Free standard delivery</p>
+            <div class="mp-total"><span class="mp-muted">Subtotal</span><span>€@Cart.Subtotal.ToString("0.00")</span></div>
+            <div class="mp-total"><span class="mp-muted">Delivery</span><span>Free</span></div>
+            <div class="mp-total is-big"><span>Total</span><span id="cartTotal">€@Cart.Subtotal.ToString("0.00")</span></div>
+        </section>
+
+        <div class="mp-actions">
+            <button class="mp-btn mp-btn-primary mp-btn-wide" id="proceedToCheckout" @onclick='() => Navigation.NavigateTo("shop/checkout")'>Proceed to Checkout ›</button>
+        </div>
+    }
+</div>

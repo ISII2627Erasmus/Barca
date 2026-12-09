@@ -1,0 +1,250 @@
+@page "/tournaments/host"
+@inject TeamApiService TeamApi
+@inject TournamentStore Store
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Host Tournament</PageTitle>
+
+<div class="mp-page mp-wizard">
+    @if (published != null)
+    {
+        <section class="mp-card" id="tournamentPublished" role="status" style="text-align:center;padding:36px 20px">
+            <p style="font-size:3rem" aria-hidden="true">🏆</p>
+            <h1>Tournament Published</h1>
+            <p class="mp-muted" style="margin:8px 0 18px">@published.Name · @published.StartsAt.ToString("dd MMM · HH:mm") · @published.Location</p>
+            <button class="mp-btn mp-btn-primary" id="viewInGames" @onclick='() => Navigation.NavigateTo("games")'>View in Games</button>
+        </section>
+    }
+    else
+    {
+        <div class="mp-wizard-head">
+            <button class="mp-icon-btn" id="hostBack" aria-label="@(step == 1 ? "Close" : "Back")" @onclick="Back">‹</button>
+            <div>
+                <h1>Host Tournament</h1>
+                <p class="mp-step-label" aria-live="polite">Step @step of 4 · @StepNames[step - 1]</p>
+            </div>
+        </div>
+        <div class="mp-progress" aria-hidden="true">
+            @for (var i = 1; i <= 4; i++)
+            {
+                <span class="@(i <= step ? "is-done" : "")"></span>
+            }
+        </div>
+
+        @if (step == 1)
+        {
+            <section class="mp-card">
+                <h2 class="mp-title" style="font-size:1.2rem">Tournament details</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Set the stage for your competition. Fields with * are required.</p>
+                <div class="mp-field">
+                    <label for="tournamentName">Tournament name *</label>
+                    <input class="mp-input" id="tournamentName" placeholder="e.g. Autumn Cup 2026" maxlength="30" @bind="t.Name" @bind:event="oninput" />
+                </div>
+                <div class="mp-field">
+                    <label for="tournamentSport">Sport *</label>
+                    <select class="mp-input" id="tournamentSport" value="@t.SportName" @onchange="OnSportChanged">
+                        @foreach (var sport in DemoData.Sports)
+                        {
+                            <option value="@sport">@sport</option>
+                        }
+                    </select>
+                </div>
+                <div class="mp-form-row">
+                    <div class="mp-field">
+                        <label for="tournamentDate">Date *</label>
+                        <input class="mp-input" id="tournamentDate" type="date" @bind="t.Date" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="tournamentTime">Start time *</label>
+                        <input class="mp-input" id="tournamentTime" type="time" @bind="t.StartTime" />
+                    </div>
+                </div>
+                <div class="mp-field">
+                    <label for="tournamentLocation">Location *</label>
+                    <input class="mp-input" id="tournamentLocation" placeholder="e.g. Albacete Sports Centre" @bind="t.Location" @bind:event="oninput" />
+                </div>
+            </section>
+        }
+        else if (step == 2)
+        {
+            <section>
+                <h2 class="mp-title" style="font-size:1.2rem">Invite teams</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Select at least 2 @t.SportName.ToLower() teams to compete. (@t.Teams.Count selected)</p>
+                @if (loadingTeams)
+                {
+                    <p class="mp-muted">Loading teams…</p>
+                }
+                else if (!SportTeams.Any())
+                {
+                    <p class="mp-empty mp-muted">No @t.SportName.ToLower() teams yet.</p>
+                }
+                <ul class="mp-list" id="inviteTeamsList">
+                    @foreach (var team in SportTeams)
+                    {
+                        var selected = t.Teams.Any(x => x.Id == team.Id);
+                        <li>
+                            <button class="mp-select-card @(selected ? "is-selected" : "")" aria-pressed="@selected" @onclick="() => ToggleTeam(team)">
+                                <span class="mp-check" aria-hidden="true">@(selected ? "✓" : "")</span>
+                                <span class="mp-grow">
+                                    <span class="mp-title">@team.Name</span>
+                                    <span class="mp-muted">Captain @team.CaptainName @team.CaptainSurname · @team.NumberOfMembers @(team.NumberOfMembers == 1 ? "player" : "players")</span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        else if (step == 3)
+        {
+            <section>
+                <h2 class="mp-title" style="font-size:1.2rem">Assign officials</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Choose an available referee group and at least one role.</p>
+                <ul class="mp-list" id="refereeGroupChoice">
+                    @foreach (var group in DemoData.RefereeGroups)
+                    {
+                        var selected = t.RefereeGroup?.Id == group.Id;
+                        <li>
+                            <button class="mp-select-card @(selected ? "is-selected" : "")" aria-pressed="@selected" @onclick="() => t.RefereeGroup = group">
+                                <span class="mp-check" aria-hidden="true">@(selected ? "✓" : "")</span>
+                                <span class="mp-grow">
+                                    <span class="mp-title">@group.Name</span>
+                                    <span class="mp-muted">@group.SportName · @group.NumberOfReferees referees · @group.Experience</span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <p class="mp-label" style="margin:18px 0 10px">ROLES REQUIRED</p>
+                <div class="mp-chips">
+                    @foreach (var role in DemoData.RefereeRoles)
+                    {
+                        var on = t.RefereeRoles.Contains(role);
+                        <button class="mp-chip @(on ? "is-active" : "")" aria-pressed="@on" @onclick="() => ToggleRole(role)">@role</button>
+                    }
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="mp-card">
+                <h2 class="mp-title" style="font-size:1.2rem">Review & publish</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Check the details before your tournament goes live.</p>
+                <dl class="mp-review" id="tournamentReview">
+                    <dt>Name</dt><dd>@t.Name</dd>
+                    <dt>Sport</dt><dd>@t.SportName</dd>
+                    <dt>Date</dt><dd>@t.StartsAt.ToString("dddd dd MMMM · HH:mm")</dd>
+                    <dt>Location</dt><dd>@t.Location</dd>
+                    <dt>Teams invited (@t.Teams.Count)</dt><dd>@string.Join(", ", t.Teams.Select(x => x.Name))</dd>
+                    <dt>Referee group</dt><dd>@t.RefereeGroup?.Name · @string.Join(", ", t.RefereeRoles)</dd>
+                </dl>
+                <button class="mp-btn mp-btn-ghost" style="margin-top:14px" @onclick="() => GoTo(1)">Edit details</button>
+            </section>
+        }
+
+        @if (errors.Any())
+        {
+            <ul class="mp-error" role="alert" style="margin-top:12px">
+                @foreach (var e in errors)
+                {
+                    <li>@e</li>
+                }
+            </ul>
+        }
+
+        <div class="mp-actions">
+            @if (step < 4)
+            {
+                <button class="mp-btn mp-btn-primary mp-btn-wide" id="hostContinue" @onclick="Continue">Continue ›</button>
+            }
+            else
+            {
+                <button class="mp-btn mp-btn-primary mp-btn-wide" id="publishTournament" @onclick="Publish">Publish Tournament</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly string[] StepNames = { "Details", "Invite teams", "Officials", "Review" };
+
+    private HostedTournament t = new();
+    private HostedTournament? published;
+    private int step = 1;
+    private List<string> errors = new();
+    private List<TeamForGameDTO> allTeams = new();
+    private bool loadingTeams = true;
+
+    private IEnumerable<TeamForGameDTO> SportTeams => allTeams.Where(x => x.SportName == t.SportName);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await TeamApi.GetTeamsAsync();
+        allTeams = result.Teams;
+        loadingTeams = false;
+    }
+
+    private void OnSportChanged(ChangeEventArgs e)
+    {
+        t.SportName = e.Value?.ToString() ?? "Basketball";
+        // Teams of another sport cannot play in this tournament.
+        t.Teams.RemoveAll(x => x.SportName != t.SportName);
+    }
+
+    private void ToggleTeam(TeamForGameDTO team)
+    {
+        if (t.Teams.RemoveAll(x => x.Id == team.Id) == 0) t.Teams.Add(team);
+    }
+
+    private void ToggleRole(string role)
+    {
+        if (!t.RefereeRoles.Remove(role)) t.RefereeRoles.Add(role);
+    }
+
+    private void GoTo(int s)
+    {
+        errors.Clear();
+        step = s;
+    }
+
+    private void Back()
+    {
+        if (step == 1) Navigation.NavigateTo("games");
+        else GoTo(step - 1);
+    }
+
+    private void Continue()
+    {
+        errors = Validate(step);
+        if (!errors.Any()) step++;
+    }
+
+    private List<string> Validate(int s)
+    {
+        var list = new List<string>();
+        if (s == 1)
+        {
+            var name = t.Name.Trim();
+            if (name.Length < 3 || name.Length > 30) list.Add("Tournament name must be between 3 and 30 characters.");
+            if (t.StartsAt <= DateTime.Now) list.Add("The date cannot be in the past.");
+            if (string.IsNullOrWhiteSpace(t.Location)) list.Add("Enter a location.");
+        }
+        else if (s == 2 && t.Teams.Count < 2)
+        {
+            list.Add("Select at least 2 teams to compete.");
+        }
+        else if (s == 3)
+        {
+            if (t.RefereeGroup == null) list.Add("Choose a referee group.");
+            if (!t.RefereeRoles.Any()) list.Add("Select at least one referee role.");
+        }
+        return list;
+    }
+
+    private void Publish()
+    {
+        t.Name = t.Name.Trim();
+        t.Location = t.Location.Trim();
+        published = Store.Publish(t);
+    }
+}

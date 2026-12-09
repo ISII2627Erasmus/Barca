@@ -1,0 +1,191 @@
+@page "/shop/checkout"
+@inject CartState Cart
+@inject ShopApiService ShopApi
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Checkout</PageTitle>
+
+<div class="mp-page mp-wizard">
+    @if (purchase != null)
+    {
+        <section class="mp-card" id="paymentComplete" role="status" style="text-align:center;padding:36px 20px">
+            <p style="font-size:3rem" aria-hidden="true">✅</p>
+            <h1>Payment Complete</h1>
+            <p class="mp-muted" style="margin:8px 0 16px">Your order has been successfully placed.</p>
+            <dl class="mp-review" style="justify-content:center">
+                <dt>Order number</dt><dd id="orderNumber">#@purchase.Id</dd>
+                <dt>Total</dt><dd>€@purchase.TotalPrice.ToString("0.00")</dd>
+                <dt>Delivery</dt><dd>@delivery.Street, @delivery.City</dd>
+            </dl>
+            <button class="mp-btn mp-btn-primary" style="margin-top:20px" id="backToShopDone" @onclick='() => Navigation.NavigateTo("shop")'>Back to Shop</button>
+        </section>
+    }
+    else if (!Cart.Lines.Any())
+    {
+        <p class="mp-empty mp-muted">Your cart is empty. <a href="shop">Browse equipment</a></p>
+    }
+    else
+    {
+        <div class="mp-wizard-head">
+            <button class="mp-icon-btn" id="checkoutBack" aria-label="@(step == 1 ? "Back to cart" : "Back to delivery address")" @onclick="Back">‹</button>
+            <div>
+                <h1>Checkout</h1>
+                <p class="mp-step-label" aria-live="polite">Step @step of 2 · @(step == 1 ? "Delivery address" : "Payment")</p>
+            </div>
+        </div>
+        <div class="mp-progress" aria-hidden="true">
+            <span class="is-done"></span><span class="@(step == 2 ? "is-done" : "")"></span>
+        </div>
+
+        @if (step == 1)
+        {
+            <section class="mp-card">
+                <h2 class="mp-title" style="font-size:1.2rem">Delivery address</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Where should we send your order? All fields are required.</p>
+                <div class="mp-field">
+                    <label for="fullName">Full name</label>
+                    <input class="mp-input" id="fullName" @bind="delivery.FullName" @bind:event="oninput" />
+                </div>
+                <div class="mp-field">
+                    <label for="street">Street address</label>
+                    <input class="mp-input" id="street" @bind="delivery.Street" @bind:event="oninput" />
+                </div>
+                <div class="mp-form-row">
+                    <div class="mp-field">
+                        <label for="city">City</label>
+                        <input class="mp-input" id="city" @bind="delivery.City" @bind:event="oninput" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="province">Province</label>
+                        <input class="mp-input" id="province" @bind="delivery.Province" @bind:event="oninput" />
+                    </div>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="mp-card">
+                <h2 class="mp-title" style="font-size:1.2rem">Secure payment</h2>
+                <p class="mp-muted" style="margin-bottom:14px">Credit or debit card · Visa, Mastercard, Amex</p>
+                <div class="mp-field">
+                    <label for="cardNumber">Card number</label>
+                    <input class="mp-input" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"
+                           value="@cardDisplay" @oninput="OnCardInput" maxlength="19" />
+                </div>
+                <div class="mp-form-row">
+                    <div class="mp-field">
+                        <label for="expiry">Expiry date</label>
+                        <input class="mp-input" id="expiry" placeholder="MM/YY" maxlength="5" @bind="expiry" @bind:event="oninput" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="ccv">Security code</label>
+                        <input class="mp-input" id="ccv" inputmode="numeric" maxlength="4" @bind="ccv" @bind:event="oninput" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="mp-card" style="margin-top:14px">
+                <div class="mp-total is-big" style="border:none;margin:0;padding:0"><span>Order total</span><span>€@Cart.Subtotal.ToString("0.00")</span></div>
+            </section>
+        }
+
+        @if (errors.Any())
+        {
+            <ul class="mp-error" role="alert" style="margin-top:12px">
+                @foreach (var e in errors)
+                {
+                    <li>@e</li>
+                }
+            </ul>
+        }
+
+        <div class="mp-actions">
+            @if (step == 1)
+            {
+                <button class="mp-btn mp-btn-primary mp-btn-wide" id="continueToPayment" @onclick="Continue">Continue to Payment ›</button>
+            }
+            else
+            {
+                <button class="mp-btn mp-btn-primary mp-btn-wide" id="completePurchase" disabled="@submitting" @onclick="CompleteAsync">
+                    @(submitting ? "Processing…" : "Complete Purchase")
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private class DeliveryForm
+    {
+        public string FullName { get; set; } = ApiConfig.CaptainDisplayName;
+        public string Street { get; set; } = string.Empty;
+        public string City { get; set; } = "Albacete";
+        public string Province { get; set; } = "Albacete";
+    }
+
+    private readonly DeliveryForm delivery = new();
+    private int step = 1;
+    private string cardDigits = string.Empty;
+    private string cardDisplay = string.Empty;
+    private string expiry = string.Empty, ccv = string.Empty;
+    private List<string> errors = new();
+    private bool submitting;
+    private PurchaseDetailDTO? purchase;
+
+    // Chunking: the card number is shown in groups of 4 digits (1234 5678 9012 3456).
+    private void OnCardInput(ChangeEventArgs e)
+    {
+        cardDigits = new string((e.Value?.ToString() ?? string.Empty).Where(char.IsDigit).Take(16).ToArray());
+        cardDisplay = string.Join(" ", cardDigits.Chunk(4).Select(c => new string(c)));
+    }
+
+    private void Back()
+    {
+        errors.Clear();
+        if (step == 2) step = 1;
+        else Navigation.NavigateTo("shop/cart");
+    }
+
+    private void Continue()
+    {
+        errors = new();
+        if (delivery.FullName.Trim().Length < 3) errors.Add("Enter your full name.");
+        if (delivery.Street.Trim().Length < 3) errors.Add("Enter your street address.");
+        if (delivery.City.Trim().Length < 3) errors.Add("Enter your city.");
+        if (delivery.Province.Trim().Length < 3) errors.Add("Enter your province.");
+        if (!errors.Any()) step = 2;
+    }
+
+    private async Task CompleteAsync()
+    {
+        errors = new();
+        if (cardDigits.Length != 16) errors.Add("Card number must have 16 digits.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(expiry, @"^(0[1-9]|1[0-2])/\d{2}$")) errors.Add("Use the format MM/YY.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(ccv, @"^\d{3,4}$")) errors.Add("Security code must have 3 or 4 digits.");
+        if (errors.Any()) return;
+
+        submitting = true;
+        var result = await ShopApi.CreatePurchaseAsync(new PurchaseForCreateDTO
+        {
+            Street = delivery.Street.Trim(),
+            City = delivery.City.Trim(),
+            Province = delivery.Province.Trim(),
+            CreditCardNumber = cardDigits,
+            CCV = ccv,
+            ExpirationDate = expiry,
+            CustomerUserName = ApiConfig.CaptainUserName,
+            PurchaseItems = Cart.Lines.Select(l => new PurchaseItemDTO { ItemId = l.Item.Id, Quantity = l.Quantity }).ToList()
+        });
+        submitting = false;
+
+        if (result.Success)
+        {
+            purchase = result.Purchase;
+            Cart.Clear();
+        }
+        else
+        {
+            errors = result.Errors;
+        }
+    }
+}

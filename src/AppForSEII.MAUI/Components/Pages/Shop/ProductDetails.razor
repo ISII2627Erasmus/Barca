@@ -1,0 +1,78 @@
+@page "/shop/{Id:int}"
+@inject ShopApiService ShopApi
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>ManiPlus · Product Details</PageTitle>
+
+<div class="mp-page">
+    <div class="mp-wizard-head">
+        <button class="mp-icon-btn" id="backToShop" aria-label="Back to Sport Shop" @onclick='() => Navigation.NavigateTo("shop")'>‹</button>
+        <h1>Product Details</h1>
+    </div>
+
+    @if (loading)
+    {
+        <p class="mp-muted">Loading product…</p>
+    }
+    else if (item == null)
+    {
+        <p class="mp-error" role="alert">@(error ?? "This product is not available.")</p>
+    }
+    else
+    {
+        <div class="mp-profile">
+            <div class="mp-card mp-product-art" style="height:280px;font-size:6rem" aria-hidden="true">@ShopIcons.For(item.SportName)</div>
+            <section class="mp-card">
+                <p class="mp-muted">@item.Brand · @item.SportName</p>
+                <h2 style="font-size:1.6rem;font-weight:800;margin:4px 0 8px" id="productName">@item.Name</h2>
+                <p class="mp-price" style="font-size:1.5rem">€@item.Price.ToString("0.00")</p>
+
+                <dl class="mp-review" style="margin:16px 0">
+                    <dt>Size</dt><dd>@(item.Size ?? "One size")</dd>
+                    <dt>For</dt><dd>@(item.Gender ?? "Everyone")@(item.RecommendedAge is int age ? $" · {age}+" : "")</dd>
+                    <dt>In stock</dt><dd>@item.QuantityAvailableForPurchase</dd>
+                </dl>
+
+                <p class="mp-title" style="margin-bottom:8px">Quantity</p>
+                <div class="mp-qty">
+                    <button aria-label="Decrease quantity" disabled="@(quantity <= 1)" @onclick="() => quantity--">−</button>
+                    <span id="quantity" aria-live="polite">@quantity</span>
+                    <button aria-label="Increase quantity" disabled="@(quantity >= item.QuantityAvailableForPurchase)" @onclick="() => quantity++">+</button>
+                </div>
+
+                <button class="mp-btn mp-btn-primary mp-btn-wide" style="margin-top:18px" id="addToCart" @onclick="AddToCart">Add to Cart</button>
+                @if (added)
+                {
+                    <p class="mp-success" role="status" style="margin-top:10px">
+                        Added to Cart. <a href="shop/cart">View cart</a>
+                    </p>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private ItemsForPurchaseDTO? item;
+    private bool loading = true, added;
+    private string? error;
+    private int quantity = 1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The API has no "get one item" endpoint, so the list is loaded and filtered.
+        var result = await ShopApi.GetItemsAsync();
+        item = result.Items.FirstOrDefault(i => i.Id == Id);
+        error = result.Error;
+        loading = false;
+    }
+
+    private void AddToCart()
+    {
+        Cart.Add(item!, quantity);
+        added = true;
+    }
+}
