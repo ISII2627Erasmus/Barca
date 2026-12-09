@@ -352,6 +352,11 @@ public static void SeedSports(ApplicationDbContext dbContext)
         ?? throw new InvalidOperationException(
             "Basketball sport was not found.");
 
+    var futsal = dbContext.Sports
+        .SingleOrDefault(s => s.Name == "Futsal")
+        ?? throw new InvalidOperationException(
+            "Futsal sport was not found.");
+
     var responsible = dbContext.Users
         .SingleOrDefault(u => u.Email == "petra@alu.uclm.es")
         ?? throw new InvalidOperationException(
@@ -375,6 +380,15 @@ public static void SeedSports(ApplicationDbContext dbContext)
             Place = "University Sports Center",
             Description = "Basketball tournament for university teams.",
             SportId = basketball.Id,
+            ResponsibleId = responsible.Id
+        },
+        new Game
+        {
+            Name = "Futsal League Match",
+            Date = DateTime.Today.AddDays(14).AddHours(17),
+            Place = "Albacete Sports Hall",
+            Description = "Futsal league match between local teams.",
+            SportId = futsal.Id,
             ResponsibleId = responsible.Id
         }
     };
@@ -486,9 +500,11 @@ public static void SeedSports(ApplicationDbContext dbContext)
 
             (Email: "peter@alu.uclm.es", SportName: "Futsal", Skill: 5),
             (Email: "peter@alu.uclm.es", SportName: "Basketball", Skill: 4),
+            (Email: "peter@alu.uclm.es", SportName: "Football", Skill: 3),
 
             (Email: "ana@alu.uclm.es", SportName: "Futsal", Skill: 3),
             (Email: "ana@alu.uclm.es", SportName: "Basketball", Skill: 5),
+            (Email: "ana@alu.uclm.es", SportName: "Football", Skill: 4),
 
             (Email: "luka@alu.uclm.es", SportName: "Futsal", Skill: 4),
             (Email: "luka@alu.uclm.es", SportName: "Basketball", Skill: 2),
@@ -497,7 +513,8 @@ public static void SeedSports(ApplicationDbContext dbContext)
             (Email: "mia@alu.uclm.es", SportName: "Basketball", Skill: 4),
 
             (Email: "ivan@alu.uclm.es", SportName: "Futsal", Skill: 5),
-            (Email: "ivan@alu.uclm.es", SportName: "Basketball", Skill: 3)
+            (Email: "ivan@alu.uclm.es", SportName: "Basketball", Skill: 3),
+            (Email: "ivan@alu.uclm.es", SportName: "Football", Skill: 2)
         };
 
         foreach (var data in interests)
@@ -557,6 +574,12 @@ public static void SeedSports(ApplicationDbContext dbContext)
         Sport football = dbContext.Sports
             .Single(sport => sport.Name == "Football");
 
+        Sport basketball = dbContext.Sports
+            .Single(sport => sport.Name == "Basketball");
+
+        Sport futsal = dbContext.Sports
+            .Single(sport => sport.Name == "Futsal");
+
         SeedRefereeIfMissing(
             userManager,
             "referee1@alu.uclm.es",
@@ -578,6 +601,94 @@ public static void SeedSports(ApplicationDbContext dbContext)
             3,
             2,
             Gender.Other);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee3@alu.uclm.es",
+            "seed-referee-3",
+            "Maya",
+            "Johnson",
+            football.Id,
+            2,
+            1,
+            Gender.Female);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee4@alu.uclm.es",
+            "seed-referee-4",
+            "Daniel",
+            "Costa",
+            football.Id,
+            5,
+            12,
+            Gender.Male);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee5@alu.uclm.es",
+            "seed-referee-5",
+            "Jordan",
+            "Lee",
+            basketball.Id,
+            4,
+            6,
+            Gender.Male);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee6@alu.uclm.es",
+            "seed-referee-6",
+            "Mina",
+            "Patel",
+            basketball.Id,
+            3,
+            2,
+            Gender.Female);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee7@alu.uclm.es",
+            "seed-referee-7",
+            "Chris",
+            "Morgan",
+            basketball.Id,
+            5,
+            15,
+            Gender.Other);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee8@alu.uclm.es",
+            "seed-referee-8",
+            "Aitana",
+            "Ruiz",
+            futsal.Id,
+            4,
+            3,
+            Gender.Female);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee9@alu.uclm.es",
+            "seed-referee-9",
+            "Lucas",
+            "Martin",
+            futsal.Id,
+            2,
+            1,
+            Gender.Male);
+
+        SeedRefereeIfMissing(
+            userManager,
+            "referee10@alu.uclm.es",
+            "seed-referee-10",
+            "Sofia",
+            "Navarro",
+            futsal.Id,
+            5,
+            10,
+            Gender.Female);
     }
 
     private static void SeedRefereeIfMissing(

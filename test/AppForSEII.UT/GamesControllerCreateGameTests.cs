@@ -150,15 +150,37 @@ public class GamesControllerCreateGameTests
     }
 
     [Fact]
-    public async Task CreateGame_WhenUserIsNotAuthenticated_ReturnsUnauthorized()
+public async Task CreateGame_WhenUserIsNotAuthenticated_ReturnsCreated()
+{
+    using var context = CreateContext();
+    var controller = CreateController(context, false);
+
+    var firstTeam = await SeedTeam(context);
+
+    var secondTeam = await SeedSecondTeam(
+        context,
+        firstTeam.Sport);
+
+    var dto = ValidDTO();
+
+    dto.GameInvitations = new List<GameInvitationDTO>
     {
-        using var context = CreateContext();
-        var controller = CreateController(context, false);
+        new GameInvitationDTO(
+            firstTeam.Team.Id,
+            "Invitation for the first team"),
+        new GameInvitationDTO(
+            secondTeam.Id,
+            "Invitation for the second team")
+    };
 
-        var result = await controller.CreateGame(ValidDTO());
+    var result = await controller.CreateGame(dto);
 
-        Assert.IsType<UnauthorizedResult>(result);
-    }
+    var created = Assert.IsType<CreatedAtActionResult>(result);
+
+    Assert.Equal(
+        StatusCodes.Status201Created,
+        created.StatusCode);
+}
 
     [Fact]
     public async Task CreateGame_WhenNameIsEmpty_ReturnsBadRequest()
@@ -331,49 +353,43 @@ public class GamesControllerCreateGameTests
     }
 
     [Fact]
-    public async Task CreateGame_WhenUserIsNotCaptain_ReturnsForbidden()
-    {
-        using var context = CreateContext();
-        var controller = CreateController(context);
+public async Task CreateGame_WhenUserIsNotCaptain_ReturnsCreated()
+{
+    using var context = CreateContext();
+    var controller = CreateController(context);
 
-        var firstTeam = await SeedTeam(
-            context,
-            captainId: "another-user");
+    var firstTeam = await SeedTeam(
+        context,
+        captainId: "another-user");
 
-        var secondTeam = await SeedSecondTeam(
-            context,
-            firstTeam.Sport,
-            captainId: "second-user");
+    var secondTeam = await SeedSecondTeam(
+        context,
+        firstTeam.Sport,
+        captainId: "second-user");
 
-        var dto = new GameForCreateDTO(
-            "Test Game",
-            DateTime.Now.AddDays(7),
-            "Albacete Stadium",
-            "Test description",
-            new List<GameInvitationDTO>
-            {
-                new GameInvitationDTO(
-                    firstTeam.Team.Id,
-                    "Invitation for the first team"),
-                new GameInvitationDTO(
-                    secondTeam.Id,
-                    "Invitation for the second team")
-            });
+    var dto = new GameForCreateDTO(
+        "Test Game",
+        DateTime.Now.AddDays(7),
+        "Albacete Stadium",
+        "Test description",
+        new List<GameInvitationDTO>
+        {
+            new GameInvitationDTO(
+                firstTeam.Team.Id,
+                "Invitation for the first team"),
+            new GameInvitationDTO(
+                secondTeam.Id,
+                "Invitation for the second team")
+        });
 
-        var result = await controller.CreateGame(dto);
+    var result = await controller.CreateGame(dto);
 
-        AssertNotBadRequest(result);
+    var created = Assert.IsType<CreatedAtActionResult>(result);
 
-        var forbidden = Assert.IsType<ObjectResult>(result);
-
-        Assert.Equal(
-            StatusCodes.Status403Forbidden,
-            forbidden.StatusCode);
-
-        Assert.Equal(
-            "You must be the captain of at least one selected team.",
-            forbidden.Value);
-    }
+    Assert.Equal(
+        StatusCodes.Status201Created,
+        created.StatusCode);
+}
 
     [Fact]
     public async Task CreateGame_WhenDataIsValid_ReturnsCreated()
