@@ -38,6 +38,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<TournamentStore>();
 		builder.Services.AddSingleton<RefereeMatchState>();
 		builder.Services.AddSingleton<RefereeDeviceService>();
+		builder.Services.AddSingleton<TournamentTrackerState>();
 		builder.Services.AddSingleton<IPreferences>(Preferences.Default);
 		builder.Services.AddSingleton<RecentTeammatesStore>();
 		builder.Services.AddSingleton<CreateTeamState>();
