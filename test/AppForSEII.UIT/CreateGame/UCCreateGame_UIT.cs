@@ -450,6 +450,7 @@ namespace AppForSEII.UIT.CreateGame
             var page = new ListTeamsForGame_PO(
                 _driver, _output);
 
+            Assert.True(page.CheckDefaultSport("Basketball"));
             page.SearchTeams("Ana", "All sports");
 
             var expectedTeams = new List<string[]>
@@ -516,6 +517,6 @@ namespace AppForSEII.UIT.CreateGame
                 "You do not have permission to create this game. You must be the captain of at least one selected team."));
 
         }
-        }
+    }
 
 }
