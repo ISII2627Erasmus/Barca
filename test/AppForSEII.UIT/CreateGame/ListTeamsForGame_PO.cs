@@ -21,6 +21,27 @@ namespace AppForSEII.UIT.CreateGame
         {
         }
 
+        public bool CheckDefaultSport(string expectedSport)
+        {
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(NoSuchElementException),
+                typeof(StaleElementReferenceException));
+            _output.WriteLine("Current URL: " + _driver.Url);
+            _output.WriteLine("Page title: " + _driver.Title);
+
+            return wait.Until(driver =>
+            {
+                var sport = new SelectElement(
+                    driver.FindElement(_sportNameBy));
+
+                return sport.SelectedOption.Text.Trim()
+                    == expectedSport;
+            });
+        }
+
         public void SearchTeams(string captainName, string sportName)
         {
             var wait = new WebDriverWait(
@@ -86,21 +107,21 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         public bool CheckListOfTeams(List<string[]> expectedTeams)
-{
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(30));
+        {
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-    wait.IgnoreExceptionTypes(
-        typeof(NoSuchElementException),
-        typeof(StaleElementReferenceException));
+            wait.IgnoreExceptionTypes(
+                typeof(NoSuchElementException),
+                typeof(StaleElementReferenceException));
 
-    wait.Until(driver =>
-        driver.FindElements(
-            By.CssSelector("#TableOfTeams tbody tr"))
-            .Count == expectedTeams.Count);
+            wait.Until(driver =>
+                driver.FindElements(
+                    By.CssSelector("#TableOfTeams tbody tr"))
+                    .Count == expectedTeams.Count);
 
-    return CheckBodyTable(expectedTeams, _tableOfTeamsBy);
-}
+            return CheckBodyTable(expectedTeams, _tableOfTeamsBy);
+        }
 
         public bool CheckSelectedTeam(string teamName)
         {
@@ -128,18 +149,15 @@ namespace AppForSEII.UIT.CreateGame
                 .Any(element => element.Displayed);
         }
 
-
         public bool CheckNoTeamsFound()
-{
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(30));
+        {
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-    return wait.Until(driver =>
-        driver.FindElements(By.CssSelector(".alert-warning"))
-            .Any(element => element.Displayed &&
-                element.Text.Contains("No available teams found.")));
-}
+            return wait.Until(driver =>
+                driver.FindElements(By.CssSelector(".alert-warning"))
+                    .Any(element => element.Displayed &&
+                        element.Text.Contains("No available teams found.")));
+        }
     }
-
-    
 }
