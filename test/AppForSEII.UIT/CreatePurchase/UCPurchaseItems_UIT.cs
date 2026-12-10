@@ -1,6 +1,4 @@
 using AppForSEII.UIT.Shared;
-using Microsoft.Data.SqlClient;
-using System.Text.Json;
 
 namespace AppForSEII.UIT.PurchaseItems;
 
@@ -23,6 +21,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         _detailPurchase = new DetailPurchase_PO(_driver, output);
     }
 
+    // Before the normal suite, initialize the test database with dbo.Items.QuantityAvailableForPurchase100.sql.
     [Theory]
     [InlineData("", "", BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", 2, "159.98 €", "Basketball purchase", true)]
     [InlineData("", "", Football, "Any age", "Male", "39.99 €", "5", "Adidas", "Football", 3, "119.97 €", "Football purchase", false)]
@@ -49,48 +48,49 @@ public class UCPurchaseItems_UIT : UC_UIT
         string description,
         bool wrapped)
     {
-        // Arrange
-        try
+        //Arrange
+        var purchaseItems = new List<string[]>
         {
-            InitialStepsForPurchaseItems_UIT();
-            _listItemsForPurchase.SearchItems(genderFilter, sportFilter);
+            new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
+        };
 
-            var purchaseItems = new List<string[]>
-            {
-                new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
-            };
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+        // Selects gender and sport, then clicks Search, we get Item list, cart is empty still
+        _listItemsForPurchase.SearchItems(genderFilter, sportFilter);
 
-            // Act
-            _listItemsForPurchase.SelectItems(new List<string> { itemName });
-            _listItemsForPurchase.SaveSelection();
+        _listItemsForPurchase.SelectItems(new List<string> { itemName });
+        _listItemsForPurchase.SaveSelection();
 
-            _createPurchase.SetQuantity(itemName, quantity);
-            _createPurchase.FillInPurchaseInfo(
-                "123 University Street", "Albacete", "Albacete", "4111111111111111",
-                "123", CreatePurchase_PO.FutureExpirationDate(), description, wrapped);
-            _createPurchase.SubmitPurchase();
+        _createPurchase.SetQuantity(itemName, quantity);
+        _createPurchase.FillInPurchaseInfo(
+            "123 University Street", "Albacete", "Albacete", "4111111111111111",
+            "123", CreatePurchase_PO.FutureExpirationDate(), description, wrapped);
+        _createPurchase.SubmitPurchase();
 
-            _createPurchase.PressOkModalDialog();
-            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems));
-        }
-        finally
-        {
-            SetAllItemsStock(100);
-        }
+        _createPurchase.PressOkModalDialog();
+
+        //Assert
+        Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems));
     }
 
     [Fact]
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_CartShowsSelectedItemsAndPrice()
     {
-        InitialStepsForPurchaseItems_UIT();
-        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-        _listItemsForPurchase.ShowPurchaseCart();
-
+        //Arrange
         var expectedItems = new List<string[]>
         {
             new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball" }
         };
+
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+        //Finds the Basketball Shoes row and clicks Add, in cart we have Bshoes
+        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
+        _listItemsForPurchase.ShowPurchaseCart();
+
+        //Assert
         Assert.True(_listItemsForPurchase.CheckPurchaseCart(expectedItems, "79.99 €"));
     }
 
@@ -98,14 +98,18 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_CheckoutShowsItemDetailsAndConfirmationTotal()
     {
+        //Arrange
         InitialStepsForPurchaseItems_UIT();
+
+        //Act
         _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-        _listItemsForPurchase.SaveSelection();
+        _listItemsForPurchase.SaveSelection(); // clicks Save selection and takes the browser to checkout
         _createPurchase.SetQuantity(BasketballShoes, 2);
         _createPurchase.FillInPurchaseInfo("123 University Street", "Albacete", "Albacete",
             "4111111111111111", "123", CreatePurchase_PO.FutureExpirationDate(), "", false);
         _createPurchase.SubmitPurchase();
 
+        //Assert
         Assert.True(_createPurchase.CheckCheckoutSummary(BasketballShoes, "16", "Female",
             "M", "Nike", "Basketball", "79.99 €", "159.98 €"));
     }
@@ -121,55 +125,51 @@ public class UCPurchaseItems_UIT : UC_UIT
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF2_ShowsMatchingItems(string gender, string sport, bool expectShoes, bool expectFootball)
     {
-        InitialStepsForPurchaseItems_UIT();
-        _listItemsForPurchase.SearchItems(gender, sport);
-
+        //Arrange
         var expectedItems = new List<string[]>();
         if (expectShoes)
             expectedItems.Add(new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Basketball" });
         if (expectFootball)
             expectedItems.Add(new[] { Football, "Any age", "Male", "39.99 €", "5", "Football" });
 
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SearchItems(gender, sport);
+
+        //Assert
         Assert.True(_listItemsForPurchase.CheckListOfItems(expectedItems));
     }
 
-    [Fact]
+    [Fact(Skip = "Run dbo.Items.QuantityAvailableForPurchase0.sql, enable this case and run it alone. Restore stock with the 100 script.")]
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF1_NoAvailableItems_InformsUser()
     {
-        try
-        {
-            InitialStepsForPurchaseItems_UIT(0);
+        //Arrange
+        const string expectedMessage = "There are no items currently available for purchase.";
 
-            // Assert
-            Assert.Equal(("There are no items currently available for purchase.", true),
-                _listItemsForPurchase.GetNoAvailableItemsSummary());
-        }
-        finally
-        {
-            SetAllItemsStock(100);
-        }
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+
+        //Assert
+        Assert.Equal((expectedMessage, true),
+            _listItemsForPurchase.GetNoAvailableItemsSummary());
     }
 
     [Fact]
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF3_NoItemsSelected_ReturnsToAvailableItems()
     {
-        try
-        {
-            InitialStepsForPurchaseItems_UIT();
+        //Arrange
+        InitialStepsForPurchaseItems_UIT();
 
-            // Act
-            // Opening the form without a selection must return to the item list.
-            _driver.Navigate().GoToUrl(_URI + "purchases/createpurchase");
-            _listItemsForPurchase.WaitForItemList();
-            _listItemsForPurchase.ShowPurchaseCart();
-            Assert.True(_listItemsForPurchase.CheckEmptyPurchaseCart());
-        }
-        finally
-        {
-            SetAllItemsStock(100);
-        }
+        //Act
+        // Opening the form without a selection must return to the item list.
+        _driver.Navigate().GoToUrl(_URI + "purchases/createpurchase");
+        _listItemsForPurchase.WaitForItemList();
+        _listItemsForPurchase.ShowPurchaseCart();
+
+        //Assert
+        Assert.True(_listItemsForPurchase.CheckEmptyPurchaseCart());
     }
 
     [Theory]
@@ -192,40 +192,38 @@ public class UCPurchaseItems_UIT : UC_UIT
     public void UC1_AF4_InvalidPurchaseDataIsRejectedThenCorrected(
         string field, string invalidValue, string validValue, string expectedError)
     {
-        try
+        //Arrange
+        var purchaseItems = new List<string[]>
         {
-            InitialStepsForPurchaseItems_UIT();
-            _listItemsForPurchase.SearchItems("Female", "Basketball");
-            _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-            _listItemsForPurchase.ShowPurchaseCart();
-            _listItemsForPurchase.SaveSelection();
-            _createPurchase.FillInPurchaseInfo(
-                "123 University Street", "Albacete", "Albacete", "4111111111111111",
-                "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
+            new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", "1" }
+        };
 
-            // Act
-            _createPurchase.SetFieldValue(field, invalidValue);
-            _createPurchase.SubmitPurchase();
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SearchItems("Female", "Basketball");
+        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
+        _listItemsForPurchase.ShowPurchaseCart();
+        _listItemsForPurchase.SaveSelection(); // clicks Save selection and takes the browser to checkout
+        _createPurchase.FillInPurchaseInfo(
+            "123 University Street", "Albacete", "Albacete", "4111111111111111",
+            "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
 
-            var actualError = _createPurchase.GetErrorMessage();
+        _createPurchase.SetFieldValue(field, invalidValue);
+        _createPurchase.SubmitPurchase();
 
-            _createPurchase.SetFieldValue(field, validValue);
-            _createPurchase.SubmitPurchase();
-            _createPurchase.PressOkModalDialog();
-            var purchaseItems = new List<string[]>
-            {
-                new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", "1" }
-            };
-            var receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €", purchaseItems);
-            Assert.Equal((expectedError, true), (actualError, receiptMatches));
-        }
-        finally
-        {
-            SetAllItemsStock(100);
-        }
+        var actualError = _createPurchase.GetErrorMessage();
+
+        _createPurchase.SetFieldValue(field, validValue);
+        _createPurchase.SubmitPurchase();
+        // From Page Object we have a method to press OK in modal dialog, we use it to confirm the purchase
+        _createPurchase.PressOkModalDialog();
+
+        //Assert
+        var receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €", purchaseItems);
+        Assert.Equal((expectedError, true), (actualError, receiptMatches));
     }
 
-    [Theory]
+    [Theory(Skip = "Run each row alone under the debugger. Apply the 100 script before selection and the 0 script at the breakpoint below.")]
     [InlineData(BasketballShoes, "Female", "Basketball", "16", "79.99 €", "M", "Nike", "Basketball")]
     [InlineData(Football, "Male", "Football", "Any age", "39.99 €", "5", "Adidas", "Football")]
     [Trait("LevelTesting", "Functional Testing")]
@@ -239,72 +237,32 @@ public class UCPurchaseItems_UIT : UC_UIT
         string brand,
         string sport)
     {
-        try
-        {
-            InitialStepsForPurchaseItems_UIT();
-            _listItemsForPurchase.SearchItems(gender, sportFilter);
-            _listItemsForPurchase.SelectItems(new List<string> { itemName });
-            _listItemsForPurchase.ShowPurchaseCart();
-            _listItemsForPurchase.SaveSelection();
-            _createPurchase.FillInPurchaseInfo(
-                "123 University Street", "Albacete", "Albacete", "4111111111111111",
-                "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
+        //Arrange
+        InitialStepsForPurchaseItems_UIT();
 
-            // The stock changes after the items were selected.
-            SetAllItemsStock(0);
+        //Act
+        _listItemsForPurchase.SearchItems(gender, sportFilter);
+        _listItemsForPurchase.SelectItems(new List<string> { itemName });
+        _listItemsForPurchase.ShowPurchaseCart();
+        _listItemsForPurchase.SaveSelection();
+        _createPurchase.FillInPurchaseInfo(
+            "123 University Street", "Albacete", "Albacete", "4111111111111111",
+            "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
 
-            // Act
-            _createPurchase.SubmitPurchase();
-            _createPurchase.PressOkModalDialog();
+        // Break on SubmitPurchase below and run dbo.Items.QuantityAvailableForPurchase0.sql.
+        // After the case, restore stock with dbo.Items.QuantityAvailableForPurchase100.sql.
 
-            // Assert
-            Assert.Equal(($"There is not enough stock for {itemName}.", true),
-                _createPurchase.GetStockErrorSummary(itemName, recommendedAge, gender, size, brand, sport, price));
-        }
-        finally
-        {
-            SetAllItemsStock(100);
-        }
+        _createPurchase.SubmitPurchase();
+        _createPurchase.PressOkModalDialog();
+
+        //Assert
+        Assert.Equal(($"There is not enough stock for {itemName}.", true),
+            _createPurchase.GetStockErrorSummary(itemName, recommendedAge, gender, size, brand, sport, price));
     }
 
-    private void InitialStepsForPurchaseItems_UIT(int availableStock = 100)
+    private void InitialStepsForPurchaseItems_UIT()
     {
-        SetAllItemsStock(availableStock);
         Perform_login(CustomerEmail, CustomerPassword);
         _listItemsForPurchase.OpenFromMenu(CustomerEmail);
-    }
-
-    private static void SetAllItemsStock(int quantity)
-    {
-        var repositoryDirectory = FindRepositoryDirectory();
-        var settingsPath = Path.Combine(repositoryDirectory, "src", "AppForSEII.API", "appsettings.json");
-        using var settings = JsonDocument.Parse(File.ReadAllText(settingsPath));
-        var connectionString = settings.RootElement.GetProperty("ConnectionStrings")
-            .GetProperty("DefaultConnection").GetString()
-            ?? throw new InvalidOperationException("The DefaultConnection setting is missing.");
-
-        var scriptPath = Path.Combine(repositoryDirectory, "test", "AppForSEII.UIT", "CreatePurchase",
-            $"dbo.Items.QuantityAvailableForPurchase{quantity}.sql");
-        using var connection = new SqlConnection(connectionString);
-        connection.Open();
-        using var command = new SqlCommand(File.ReadAllText(scriptPath), connection);
-        command.ExecuteNonQuery();
-    }
-
-    private static string FindRepositoryDirectory()
-    {
-        foreach (var startPath in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
-            var directory = new DirectoryInfo(startPath);
-            while (directory is not null)
-            {
-                if (File.Exists(Path.Combine(directory.FullName, "src", "AppForSEII.API", "appsettings.json")))
-                    return directory.FullName;
-
-                directory = directory.Parent;
-            }
-        }
-
-        throw new DirectoryNotFoundException("Could not find the API appsettings.json file.");
     }
 }

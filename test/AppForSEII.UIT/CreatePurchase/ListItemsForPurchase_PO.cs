@@ -85,7 +85,7 @@ namespace AppForSEII.UIT.PurchaseItems
             FindCart().Click();
         }
 
-        public void ModifyPurchaseCart(string itemName)
+        public void ModifyPurchaseCart(string itemName) // clicks the Remove button of the item in the cart, removes the passed item from the cart
         {
             ShowPurchaseCart();
             FindItemRow(_cartTableBy, itemName)

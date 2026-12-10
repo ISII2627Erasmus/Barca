@@ -65,6 +65,7 @@ public class CreatePurchase_PO : PageObject
         FillText(_driver.FindElement(By.Id(field)), value);
     }
 
+// In checkout page setting quantity of an item
     public void SetQuantity(string itemName, int quantity)
     {
         WaitForBeingVisible(_streetBy);
@@ -113,6 +114,7 @@ public class CreatePurchase_PO : PageObject
         return _driver.FindElement(_validationErrorBy).Text;
     }
 
+    // Clicks Don't Save when dialog pops out before confirmation of purchase
     public void CancelConfirmation()
     {
         WaitForBeingClickable(By.Id("Button_DialogCancel"));
