@@ -1,0 +1,261 @@
+/* Tournament Status Tracker (HCI challenge C4). Status colours always come with an icon and text. */
+
+.tt-page {
+    --tt-ok: #35dca5;
+    --tt-ok-bg: #12372f;
+    --tt-wait: #ffc56b;
+    --tt-wait-bg: #3a2c12;
+    --tt-bad: #ff8a8a;
+    --tt-bad-bg: #3d1a20;
+}
+
+.tt-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.tt-head h1 {
+    margin: 2px 0 4px;
+}
+
+/* Overall state banner */
+.tt-state {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    border: 2px solid;
+    margin-bottom: 16px;
+}
+
+.tt-state-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: #0b111b;
+}
+
+.tt-state-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.tt-state-text {
+    color: var(--mp-text);
+    margin-top: 2px !important;
+}
+
+.tt-state.is-waiting { background: var(--tt-wait-bg); border-color: var(--tt-wait); }
+.tt-state.is-waiting .tt-state-icon { background: var(--tt-wait); }
+.tt-state.is-waiting .tt-state-title { color: var(--tt-wait); }
+
+.tt-state.is-action { background: var(--tt-bad-bg); border-color: var(--tt-bad); }
+.tt-state.is-action .tt-state-icon { background: var(--tt-bad); }
+.tt-state.is-action .tt-state-title { color: var(--tt-bad); }
+
+.tt-state.is-ready { background: var(--tt-ok-bg); border-color: var(--tt-ok); }
+.tt-state.is-ready .tt-state-icon { background: var(--tt-ok); }
+.tt-state.is-ready .tt-state-title { color: var(--tt-ok); }
+
+/* Progress */
+.tt-progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.tt-progress-label {
+    font-size: 1.05rem;
+}
+
+.tt-bar {
+    height: 12px;
+    border-radius: 99px;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+    overflow: hidden;
+}
+
+.tt-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--tt-ok);
+    transition: width 0.4s ease;
+}
+
+.tt-checklist {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    color: var(--mp-muted);
+}
+
+.tt-checklist li.is-done {
+    color: var(--tt-ok);
+    font-weight: 700;
+}
+
+/* Team rows */
+.tt-team {
+    border-left-width: 5px;
+}
+
+.tt-team.is-accepted { border-left-color: var(--tt-ok); }
+.tt-team.is-pending { border-left-color: var(--tt-wait); }
+.tt-team.is-declined { border-left-color: var(--tt-bad); }
+
+.tt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.tt-chip.is-accepted { background: var(--tt-ok-bg); color: var(--tt-ok); }
+.tt-chip.is-pending { background: var(--tt-wait-bg); color: var(--tt-wait); }
+.tt-chip.is-declined { background: var(--tt-bad-bg); color: var(--tt-bad); }
+
+.tt-note {
+    color: var(--tt-wait);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.tt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mp-line);
+}
+
+.tt-pick-label {
+    width: 100%;
+    font-weight: 700;
+}
+
+/* Start button */
+.tt-start {
+    margin-top: 22px;
+}
+
+.tt-start .mp-btn {
+    min-height: 52px;
+    font-size: 1.05rem;
+}
+
+.tt-start-hint {
+    margin-top: 8px !important;
+    text-align: center;
+}
+
+/* Activity */
+.tt-activity {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tt-activity li {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+}
+
+.tt-time {
+    color: var(--mp-muted);
+    font-weight: 700;
+    margin-right: 8px;
+}
+
+/* Demo controls */
+.tt-demo {
+    margin-top: 26px;
+    border: 1px dashed var(--mp-line);
+    border-radius: 16px;
+    padding: 12px 16px;
+    color: var(--mp-muted);
+}
+
+.tt-demo summary {
+    cursor: pointer;
+    font-weight: 700;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.tt-demo-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.tt-demo-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: var(--mp-text);
+}
+
+.tt-demo-row span {
+    min-width: 150px;
+}
+
+/* Toast */
+.tt-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(90vw, 520px);
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: #eef4ff;
+    color: #0b111b;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    animation: tt-toast-in 0.2s ease-out;
+}
+
+.tt-toast span {
+    color: #0f8a62;
+    font-weight: 900;
+}
+
+@keyframes tt-toast-in {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}

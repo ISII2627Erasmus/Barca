@@ -119,12 +119,12 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing);
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -867,16 +867,6 @@ namespace AppForSEII.Web.API
                             return objectResponse_.Object;
                         }
                         else
-                        if (status_ == 401)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
                         if (status_ == 404)
                         {
                             var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
@@ -977,16 +967,6 @@ namespace AppForSEII.Web.API
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ValidationProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 401)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 409)
@@ -1236,15 +1216,15 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing)
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing)
         {
-            return GetRefereesForRefereeGroupAsync(sportName, minYearsRefereeing, System.Threading.CancellationToken.None);
+            return GetRefereesForRefereeGroupAsync(responsibleId, sportName, minYearsRefereeing, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<RefereesForRefereeGroupDTO> GetRefereesForRefereeGroupAsync(string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>> GetRefereesForRefereeGroupAsync(string responsibleId, string sportName, int? minYearsRefereeing, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -1260,6 +1240,10 @@ namespace AppForSEII.Web.API
                     // Operation Path: "api/Referees/GetRefereesForRefereeGroup"
                     urlBuilder_.Append("api/Referees/GetRefereesForRefereeGroup");
                     urlBuilder_.Append('?');
+                    if (responsibleId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("responsibleId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(responsibleId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
                     if (sportName != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("sportName")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(sportName, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
@@ -1295,7 +1279,7 @@ namespace AppForSEII.Web.API
                         var status_ = (int)response_.StatusCode;
                         if (status_ == 200)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<RefereesForRefereeGroupDTO>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<RefereesForRefereeGroupDTO>>(response_, headers_, cancellationToken).ConfigureAwait(false);
                             if (objectResponse_.Object == null)
                             {
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
@@ -1951,21 +1935,6 @@ namespace AppForSEII.Web.API
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public enum Gender
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Female")]
-        Female = 0,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Male")]
-        Male = 1,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Other")]
-        Other = 2,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetGameDTO
     {
 
@@ -2060,13 +2029,16 @@ namespace AppForSEII.Web.API
 
         [Newtonsoft.Json.JsonProperty("gender", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
-        public Gender? Gender { get; set; }
+        public ItemsForPurchaseDTOGender? Gender { get; set; }
 
         [Newtonsoft.Json.JsonProperty("size", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Size { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("sport", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public SportForPurchaseDTO Sport { get; set; }
+        [Newtonsoft.Json.JsonProperty("sportName", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string SportName { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("quantityAvailableForPurchase", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int QuantityAvailableForPurchase { get; set; }
 
     }
 
@@ -2104,26 +2076,53 @@ namespace AppForSEII.Web.API
     public partial class PurchaseDetailDTO
     {
 
+        [Newtonsoft.Json.JsonProperty("street", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string Street { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("city", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string City { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("province", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string Province { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("creditCardNumber", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string CreditCardNumber { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("ccv", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string Ccv { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("expirationDate", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string ExpirationDate { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("purchaseItems", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<PurchaseItemDTO> PurchaseItems { get; set; } = new System.Collections.ObjectModel.Collection<PurchaseItemDTO>();
+
+        [Newtonsoft.Json.JsonProperty("customerUserName", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string CustomerUserName { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("purchaseDescription", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        [System.ComponentModel.DataAnnotations.StringLength(255)]
+        public string PurchaseDescription { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("wrapped", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public bool Wrapped { get; set; }
+
         [Newtonsoft.Json.JsonProperty("id", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public int Id { get; set; }
 
         [Newtonsoft.Json.JsonProperty("purchaseDate", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public System.DateTimeOffset PurchaseDate { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("purchaseDescription", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public string PurchaseDescription { get; set; }
-
         [Newtonsoft.Json.JsonProperty("totalPrice", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public double TotalPrice { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("wrapped", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public bool Wrapped { get; set; }
+        [Newtonsoft.Json.JsonProperty("customerName", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string CustomerName { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("user", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public PurchaseUserDTO User { get; set; }
-
-        [Newtonsoft.Json.JsonProperty("purchaseItems", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public System.Collections.Generic.ICollection<PurchaseItemDetailDTO> PurchaseItems { get; set; }
+        [Newtonsoft.Json.JsonProperty("customerSurname", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string CustomerSurname { get; set; }
 
     }
 
@@ -2160,16 +2159,20 @@ namespace AppForSEII.Web.API
         [System.ComponentModel.DataAnnotations.RegularExpression(@"^(0[1-9]|1[0-2])/([0-9]{2}|[0-9]{4})$")]
         public string ExpirationDate { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("purchaseItems", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<PurchaseItemDTO> PurchaseItems { get; set; } = new System.Collections.ObjectModel.Collection<PurchaseItemDTO>();
+
+        [Newtonsoft.Json.JsonProperty("customerUserName", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string CustomerUserName { get; set; }
+
         [Newtonsoft.Json.JsonProperty("purchaseDescription", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         [System.ComponentModel.DataAnnotations.StringLength(255)]
         public string PurchaseDescription { get; set; }
 
         [Newtonsoft.Json.JsonProperty("wrapped", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public bool Wrapped { get; set; }
-
-        [Newtonsoft.Json.JsonProperty("purchaseItems", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<PurchaseItemDTO> PurchaseItems { get; set; } = new System.Collections.ObjectModel.Collection<PurchaseItemDTO>();
 
     }
 
@@ -2185,15 +2188,6 @@ namespace AppForSEII.Web.API
         [System.ComponentModel.DataAnnotations.Range(1, 2147483647)]
         public int Quantity { get; set; }
 
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PurchaseItemDetailDTO
-    {
-
-        [Newtonsoft.Json.JsonProperty("itemId", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public int ItemId { get; set; }
-
         [Newtonsoft.Json.JsonProperty("name", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Name { get; set; }
 
@@ -2208,25 +2202,13 @@ namespace AppForSEII.Web.API
 
         [Newtonsoft.Json.JsonProperty("gender", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
-        public Gender? Gender { get; set; }
+        public PurchaseItemDTOGender? Gender { get; set; }
 
         [Newtonsoft.Json.JsonProperty("size", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Size { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("quantity", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public int Quantity { get; set; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PurchaseUserDTO
-    {
-
-        [Newtonsoft.Json.JsonProperty("name", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public string Name { get; set; }
-
-        [Newtonsoft.Json.JsonProperty("surname", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public string Surname { get; set; }
+        [Newtonsoft.Json.JsonProperty("sportName", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string SportName { get; set; }
 
     }
 
@@ -2351,15 +2333,6 @@ namespace AppForSEII.Web.API
 
         [Newtonsoft.Json.JsonProperty("referees", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public System.Collections.Generic.ICollection<RefereeForRefereeGroupDTO> Referees { get; set; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SportForPurchaseDTO
-    {
-
-        [Newtonsoft.Json.JsonProperty("name", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public string Name { get; set; }
 
     }
 
@@ -2522,6 +2495,51 @@ namespace AppForSEII.Web.API
             get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
             set { _additionalProperties = value; }
         }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum Gender
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Female")]
+        Female = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Male")]
+        Male = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Other")]
+        Other = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum ItemsForPurchaseDTOGender
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Female")]
+        Female = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Male")]
+        Male = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Other")]
+        Other = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum PurchaseItemDTOGender
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Female")]
+        Female = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Male")]
+        Male = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Other")]
+        Other = 2,
 
     }
 

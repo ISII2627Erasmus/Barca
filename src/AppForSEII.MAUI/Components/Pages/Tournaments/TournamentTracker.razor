@@ -1,0 +1,283 @@
+@page "/tournaments/status"
+@implements IDisposable
+@inject TournamentTrackerState Tracker
+@inject NavigationManager Navigation
+
+@* HCI challenge C4 "Closing the Gulfs": the organizer sees the state of the tournament (evaluation)
+   and the next action right where the problem is (execution). *@
+
+<PageTitle>ManiPlus · Tournament Status</PageTitle>
+
+<div class="mp-page tt-page">
+    <header class="tt-head">
+        <button class="mp-icon-btn" id="trackerBack" aria-label="Back to Games" @onclick='() => Navigation.NavigateTo("games")'>‹</button>
+        <div>
+            <p class="mp-eyebrow">TOURNAMENT STATUS</p>
+            <h1 id="trackerName">@Tracker.Name</h1>
+            <p class="mp-muted" id="trackerMeta">
+                @Tracker.SportName · @Tracker.StartsAt.ToString("ddd dd MMM · HH:mm") · @Tracker.Location
+            </p>
+        </div>
+    </header>
+
+    @* 1. Overall state: always icon + title + text, never colour alone *@
+    <section class="tt-state @StateClass" id="trackerState" role="status" aria-live="polite">
+        <span class="tt-state-icon" aria-hidden="true">@StateIcon</span>
+        <div>
+            <p class="tt-state-title" id="trackerStateTitle">@StateTitle</p>
+            <p class="tt-state-text" id="trackerNextStep">@Tracker.NextStep</p>
+        </div>
+    </section>
+
+    @* 2. Progress *@
+    <section class="mp-card tt-progress-card" aria-labelledby="progressLabel">
+        <div class="tt-progress-row">
+            <p class="tt-progress-label" id="progressLabel">
+                <b>@Tracker.AcceptedCount of @Tracker.Slots</b> teams accepted
+            </p>
+            <p class="mp-muted">@Tracker.PendingCount pending · @Tracker.DeclinedTeams.Count() declined</p>
+        </div>
+        <div class="tt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@Tracker.Slots"
+             aria-valuenow="@Tracker.AcceptedCount" aria-labelledby="progressLabel">
+            <span style="width:@(Tracker.AcceptedCount * 100 / Tracker.Slots)%"></span>
+        </div>
+        <ul class="tt-checklist">
+            <li class="@(Tracker.AllAccepted ? "is-done" : "")">
+                <span aria-hidden="true">@(Tracker.AllAccepted ? "✓" : "○")</span>
+                All @Tracker.Slots teams accepted
+            </li>
+            <li class="@(Tracker.RefereeAssigned ? "is-done" : "")">
+                <span aria-hidden="true">@(Tracker.RefereeAssigned ? "✓" : "○")</span>
+                Referee group assigned
+            </li>
+        </ul>
+    </section>
+
+    @* 3. Invited teams with status and the action that fits that status *@
+    <h2 class="mp-h2">Invited teams</h2>
+    <ul class="mp-list" id="invitedTeams">
+        @foreach (var team in Tracker.Teams)
+        {
+            <li class="mp-card tt-team @StatusClass(team.Status)" id="team-@team.Id" @key="team.Id">
+                <div class="mp-row">
+                    <span class="mp-avatar" aria-hidden="true">@Initials(team.Name)</span>
+                    <div class="mp-grow">
+                        <p class="mp-title">@team.Name</p>
+                        <p class="mp-muted">Captain @team.CaptainName</p>
+                        @if (team.LastReminder != null && team.Status == InvitationStatus.Pending)
+                        {
+                            <p class="tt-note">Reminder sent at @team.LastReminder.Value.ToString("HH:mm")</p>
+                        }
+                    </div>
+                    <span class="tt-chip @StatusClass(team.Status)" id="status-@team.Id">
+                        <span aria-hidden="true">@StatusIcon(team.Status)</span> @team.Status
+                    </span>
+                </div>
+
+                @if (team.Status == InvitationStatus.Pending)
+                {
+                    <div class="tt-actions">
+                        <button class="mp-btn mp-btn-ghost" id="remind-@team.Id" @onclick="() => Remind(team)">
+                            🔔 Remind
+                        </button>
+                    </div>
+                }
+                else if (team.Status == InvitationStatus.Declined)
+                {
+                    <div class="tt-actions">
+                        @if (pickingFor == team)
+                        {
+                            <p class="tt-pick-label">Choose a team to invite instead:</p>
+                            @if (Tracker.AvailableTeams.Count == 0)
+                            {
+                                <p class="mp-muted">No more teams available.</p>
+                            }
+                            @foreach (var option in Tracker.AvailableTeams)
+                            {
+                                <button class="mp-btn mp-btn-blue" id="invite-@option.Id" @onclick="() => InviteInstead(team, option)">
+                                    + @option.Name
+                                </button>
+                            }
+                            <button class="mp-btn mp-btn-ghost" id="cancelInvite" @onclick="() => pickingFor = null">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="mp-btn mp-btn-primary" id="inviteAnother-@team.Id" @onclick="() => pickingFor = team">
+                                + Invite another team
+                            </button>
+                        }
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+
+    @* 4. Referee group *@
+    <h2 class="mp-h2">Referee group</h2>
+    <section class="mp-card tt-team @(Tracker.RefereeAssigned ? "is-accepted" : "is-pending")" id="refereeCard">
+        <div class="mp-row">
+            <span class="mp-avatar is-mint" aria-hidden="true">🧑‍⚖️</span>
+            <div class="mp-grow">
+                <p class="mp-title">@Tracker.RefereeGroup.Name</p>
+                <p class="mp-muted">@Tracker.RefereeGroup.NumberOfReferees referees · @Tracker.RefereeGroup.Experience</p>
+            </div>
+            <span class="tt-chip @(Tracker.RefereeAssigned ? "is-accepted" : "is-pending")" id="refereeStatus">
+                <span aria-hidden="true">@(Tracker.RefereeAssigned ? "✓" : "⏳")</span>
+                @(Tracker.RefereeAssigned ? "Assigned" : "Pending")
+            </span>
+        </div>
+        @if (!Tracker.RefereeAssigned)
+        {
+            <div class="tt-actions">
+                <button class="mp-btn mp-btn-primary" id="assignReferee" @onclick="AssignReferee">Assign referee</button>
+            </div>
+        }
+    </section>
+
+    @* Start button: disabled until ready, with the reason visible *@
+    <div class="tt-start">
+        <button class="mp-btn mp-btn-primary mp-btn-wide" id="startTournament"
+                disabled="@(Tracker.Readiness != TournamentReadiness.ReadyToStart)" @onclick="StartTournament">
+            🏁 Start tournament
+        </button>
+        @if (Tracker.Readiness != TournamentReadiness.ReadyToStart)
+        {
+            <p class="mp-muted tt-start-hint">Available when all teams accepted and a referee group is assigned.</p>
+        }
+    </div>
+
+    @* Recent activity: what changed and when *@
+    <h2 class="mp-h2">Recent activity</h2>
+    <ol class="tt-activity" id="trackerActivity">
+        @foreach (var item in Tracker.Activity.Take(6))
+        {
+            <li><span class="tt-time">@item.Time.ToString("HH:mm")</span> @item.Text</li>
+        }
+    </ol>
+
+    @* Demo only: lets us change the state live during the presentation *@
+    <details class="tt-demo" id="demoControls">
+        <summary>Demo controls (simulate team answers)</summary>
+        <div class="tt-demo-body">
+            <button class="mp-btn mp-btn-blue" id="simulateResponse" @onclick="SimulateResponse"
+                    disabled="@(Tracker.PendingCount == 0)">Simulate response</button>
+            @foreach (var team in Tracker.Teams.Where(t => t.Status == InvitationStatus.Pending))
+            {
+                <div class="tt-demo-row">
+                    <span>@team.Name</span>
+                    <button class="mp-btn mp-btn-done" id="accept-@team.Id" @onclick="() => Respond(team, true)">Accept</button>
+                    <button class="mp-btn mp-btn-ghost" id="decline-@team.Id" @onclick="() => Respond(team, false)">Decline</button>
+                </div>
+            }
+            <button class="mp-btn mp-btn-ghost" id="resetDemo" @onclick="ResetDemo">Reset demo</button>
+        </div>
+    </details>
+
+    @* Immediate feedback after each action *@
+    @if (toast != null)
+    {
+        <div class="tt-toast" id="trackerToast" role="status" aria-live="polite" @key="toastCount">
+            <span aria-hidden="true">✓</span> @toast
+        </div>
+    }
+</div>
+
+@code {
+    private TrackedTeam? pickingFor;
+    private string? toast;
+    private int toastCount;
+    private CancellationTokenSource? toastCts;
+
+    protected override void OnInitialized() => Tracker.Changed += OnTrackerChanged;
+
+    private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
+
+    private void Remind(TrackedTeam team) => ShowToast(Tracker.Remind(team));
+
+    private void InviteInstead(TrackedTeam declined, TrackedTeam option)
+    {
+        pickingFor = null;
+        ShowToast(Tracker.InviteInstead(declined, option));
+    }
+
+    private void AssignReferee() => ShowToast(Tracker.AssignReferee());
+
+    private void SimulateResponse() => ShowToast(Tracker.SimulateNextResponse());
+
+    private void Respond(TrackedTeam team, bool accept) => ShowToast(Tracker.Respond(team, accept));
+
+    private void StartTournament() => ShowToast($"{Tracker.Name} has started. Good luck to all teams!");
+
+    private void ResetDemo()
+    {
+        pickingFor = null;
+        Tracker.Reset();
+        ShowToast("Demo data reset.");
+    }
+
+    // Shows a short confirmation for 3 seconds; a new message replaces the old one.
+    private async void ShowToast(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return;
+        toastCts?.Cancel();
+        toastCts = new CancellationTokenSource();
+        var token = toastCts.Token;
+        toast = message;
+        toastCount++;
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(3000, token);
+            toast = null;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private string StateClass => Tracker.Readiness switch
+    {
+        TournamentReadiness.ReadyToStart => "is-ready",
+        TournamentReadiness.ActionNeeded => "is-action",
+        _ => "is-waiting"
+    };
+
+    private string StateIcon => Tracker.Readiness switch
+    {
+        TournamentReadiness.ReadyToStart => "✓",
+        TournamentReadiness.ActionNeeded => "!",
+        _ => "⏳"
+    };
+
+    private string StateTitle => Tracker.Readiness switch
+    {
+        TournamentReadiness.ReadyToStart => "Ready to start",
+        TournamentReadiness.ActionNeeded => "Action needed",
+        _ => "Waiting for responses"
+    };
+
+    private static string StatusClass(InvitationStatus status) => status switch
+    {
+        InvitationStatus.Accepted => "is-accepted",
+        InvitationStatus.Declined => "is-declined",
+        _ => "is-pending"
+    };
+
+    private static string StatusIcon(InvitationStatus status) => status switch
+    {
+        InvitationStatus.Accepted => "✓",
+        InvitationStatus.Declined => "✕",
+        _ => "⏳"
+    };
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length >= 2 ? $"{words[0][0]}{words[1][0]}".ToUpper() : name[..Math.Min(2, name.Length)].ToUpper();
+    }
+
+    public void Dispose()
+    {
+        Tracker.Changed -= OnTrackerChanged;
+        toastCts?.Cancel();
+    }
+}

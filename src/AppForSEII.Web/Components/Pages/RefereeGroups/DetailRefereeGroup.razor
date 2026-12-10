@@ -1,0 +1,101 @@
+@page "/refereegroups/detailrefereegroup"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiservice
+
+<h3>Referee Group</h3>
+
+@if (refereeGroup == null)
+{
+    <div class="alert alert-warning" id="errorRefereeGroup">@error</div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <table class="table table-borderless table-sm">
+                <tr>
+                    <th>Group Name</th>
+                    <td id="RefereeGroupName">@refereeGroup.Name</td>
+                </tr>
+                <tr>
+                    <th>Description</th>
+                    <td id="RefereeGroupDescription">@(string.IsNullOrWhiteSpace(refereeGroup.Description) ? "-" : refereeGroup.Description)</td>
+                </tr>
+                <tr>
+                    <th>Game Rules</th>
+                    <td id="RefereeGroupRules">@(string.IsNullOrWhiteSpace(refereeGroup.Rules) ? "-" : refereeGroup.Rules)</td>
+                </tr>
+                <tr>
+                    <th>Game</th>
+                    <td id="GameName">@refereeGroup.GameName</td>
+                </tr>
+                <tr>
+                    <th>Sport</th>
+                    <td id="SportName">@refereeGroup.SportName</td>
+                </tr>
+                <tr>
+                    <th>Game Date and Time</th>
+                    <td id="GameDate">@refereeGroup.GameDate.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+                <tr>
+                    <th>Game Place</th>
+                    <td id="GamePlace">@refereeGroup.GamePlace</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <h4>Assigned Referees</h4>
+
+    <table class="table" id="RefereeAssignments">
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Surname</th>
+                <th scope="col">Years Refereeing</th>
+                <th scope="col">Rating</th>
+                <th scope="col">Role</th>
+                <th scope="col">Role Description</th>
+                <th scope="col">Assignment Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (RefereeAssignedToDTO assignment in refereeGroup.RefereeAssignments)
+            {
+                <tr id="Referee_@assignment.RefereeId">
+                    <td>@assignment.RefereeName</td>
+                    <td>@assignment.RefereeSurname</td>
+                    <td>@assignment.YearsRefereeing</td>
+                    <td>@assignment.Rating / 5</td>
+                    <td>@assignment.Role</td>
+                    <td>@assignment.RoleDescription</td>
+                    <td>@(assignment.AcceptedAssignment ? "Accepted" : "Pending")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int RefereeGroupID { get; set; }
+
+    private RefereeGroupDTO? refereeGroup;
+    private string error = "Loading referee group...";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            refereeGroup = await apiservice.GetRefereeGroupAsync(RefereeGroupID);
+        }
+        catch (ApiException)
+        {
+            refereeGroup = null;
+            error = $"Error! There is no referee group with id={RefereeGroupID}";
+        }
+    }
+}
