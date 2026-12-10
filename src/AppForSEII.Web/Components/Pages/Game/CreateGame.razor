@@ -2,6 +2,8 @@
 @rendermode InteractiveServer
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
 @inject GameStateContainer GameState
 @inject AppForSEIIAPIClient apiservice
 @inject NavigationManager Navigation
@@ -75,14 +77,11 @@
         </table>
     </div>
 
-    <button id="ViewGameDetails"
-            class="btn btn-success me-2"
-            @onclick="ViewGameDetails">
+    <button id="ViewGameDetails" class="btn btn-success me-2" @onclick="ViewGameDetails">
         View Game Details
     </button>
 
-    <button class="btn btn-primary"
-            @onclick="CreateAnotherGame">
+    <button class="btn btn-primary" @onclick="CreateAnotherGame">
         Create Another Game
     </button>
 }
@@ -92,8 +91,7 @@ else if (!GameState.SelectedTeams.Any())
         No teams selected.
     </div>
 
-    <button class="btn btn-primary"
-            @onclick="BackToTeams">
+    <button class="btn btn-primary" @onclick="BackToTeams">
         Select Teams
     </button>
 }
@@ -135,28 +133,21 @@ else
         <label for="GameName" class="form-label">
             Game Name *
         </label>
-        <input id="GameName"
-               class="form-control"
-               @bind="GameState.Game.Name" />
+        <input id="GameName" class="form-control" @bind="GameState.Game.Name" />
     </div>
 
     <div class="mb-3">
         <label for="GameDate" class="form-label">
             Date and Time *
         </label>
-        <input id="GameDate"
-               type="datetime-local"
-               class="form-control"
-               @bind="GameState.Game.Date" />
+        <input id="GameDate" type="datetime-local" class="form-control" @bind="GameState.Game.Date" />
     </div>
 
     <div class="mb-3">
         <label for="GamePlace" class="form-label">
             Place *
         </label>
-        <input id="GamePlace"
-               class="form-control"
-               @bind="GameState.Game.Place" />
+        <input id="GamePlace" class="form-control" @bind="GameState.Game.Place" />
         <small class="text-muted">
             At least 6 characters.
         </small>
@@ -166,9 +157,7 @@ else
         <label for="GameDescription" class="form-label">
             Description (optional)
         </label>
-        <textarea id="GameDescription"
-                  class="form-control"
-                  @bind="GameState.Game.Description">
+        <textarea id="GameDescription" class="form-control" @bind="GameState.Game.Description">
         </textarea>
     </div>
 
@@ -184,9 +173,7 @@ else
                 Invitation message for @team?.Name *
             </label>
 
-            <textarea class="form-control"
-                      id="@($"InvitationMessage-{invitation.TeamId}")"
-                      @bind="invitation.Message">
+            <textarea class="form-control" id="@($"InvitationMessage-{invitation.TeamId}")" @bind="invitation.Message">
             </textarea>
 
             <small class="text-muted">
@@ -207,17 +194,11 @@ else
         </div>
     }
 
-    <button id="ModifyTeams"
-            class="btn btn-secondary"
-            disabled="@isSubmitting"
-            @onclick="BackToTeams">
+    <button id="ModifyTeams" class="btn btn-secondary" disabled="@isSubmitting" @onclick="BackToTeams">
         Modify Teams
     </button>
 
-    <button id="ConfirmGame"
-            class="btn btn-success"
-            disabled="@isSubmitting"
-            @onclick="SubmitGame">
+    <button id="ConfirmGame" class="btn btn-success" disabled="@isSubmitting" @onclick="SubmitGame">
         @(isSubmitting ? "Creating..." : "Confirm")
     </button>
 }
@@ -325,6 +306,16 @@ else
 
         try
         {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userName = authState.User.Identity?.Name;
+
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                errors.Add("You must be logged in to create a game.");
+                return;
+            }
+
+            GameState.Game.ResponsibleUserName = userName;
             createdGame = await apiservice.CreateGameAsync(
                 GameState.Game);
 
