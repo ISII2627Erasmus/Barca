@@ -93,8 +93,24 @@ namespace AppForSEII.UIT.CreateGame
 
         public void ModifyTeams()
         {
-            WaitForBeingClickable(_modifyTeamsBy);
-            _driver.FindElement(_modifyTeamsBy).Click();
+            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(ElementClickInterceptedException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
+            {
+                var button = driver.FindElement(_modifyTeamsBy);
+
+                if (!button.Displayed || !button.Enabled)
+                    return false;
+
+                button.Click();
+                return true;
+            });
         }
 
         public void ViewGameDetails()

@@ -29,6 +29,8 @@ namespace AppForSEII.UIT.CreateGame
             wait.IgnoreExceptionTypes(
                 typeof(NoSuchElementException),
                 typeof(StaleElementReferenceException));
+            _output.WriteLine("Current URL: " + _driver.Url);
+            _output.WriteLine("Page title: " + _driver.Title);
 
             return wait.Until(driver =>
             {

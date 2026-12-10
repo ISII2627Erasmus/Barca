@@ -348,12 +348,11 @@ namespace AppForSEII.UIT.CreateGame
 
             var page = new CreateGame_PO(_driver, _output);
 
-            page.FillGameInformation(
-                "Insufficient Teams " +
-                Guid.NewGuid().ToString("N").Substring(0, 8),
-                DateTime.Now.AddDays(7),
-                "University Sports Hall",
-                "Friendly game");
+            page.FillGameInformationWithDefaultDate(
+    "Insufficient Teams " +
+    Guid.NewGuid().ToString("N").Substring(0, 8),
+    "University Sports Hall",
+    "Friendly game");
 
             page.FillInvitationMessage(2,
                 "You are invited to our game.");
