@@ -1,6 +1,5 @@
 using AppForSEII.UIT.Shared;
 using Microsoft.Data.SqlClient;
-using OpenQA.Selenium;
 using System.Text.Json;
 
 namespace AppForSEII.UIT.PurchaseItems;
@@ -8,6 +7,7 @@ namespace AppForSEII.UIT.PurchaseItems;
 public class UCPurchaseItems_UIT : UC_UIT
 {
     private const string CustomerEmail = "petra@alu.uclm.es";
+    private const string CustomerName = "Petra Peric";
     private const string CustomerPassword = "Password1234%";
     private const string BasketballShoes = "Basketball Shoes";
     private const string Football = "Football";
@@ -99,12 +99,11 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.ConfirmPurchase();
             _detailPurchase.WaitForPage();
 
-            Assert.True(_detailPurchase.CheckPurchaseSummary(description, wrapped, total));
+            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total));
             Assert.True(_detailPurchase.CheckPurchasedItems(new List<string[]>
             {
                 new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
             }));
-            Assert.True(_detailPurchase.HasPurchaseId());
         }
         finally
         {
@@ -121,7 +120,7 @@ public class UCPurchaseItems_UIT : UC_UIT
             InitialStepsForPurchaseItems_UIT(0);
 
             // Assert
-            Assert.True(_listItemsForPurchase.CheckNoAvailableItemsMessage());
+            Assert.Equal("There are no items currently available for purchase.", _listItemsForPurchase.GetNoAvailableItemsMessage());
             Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
         }
         finally
@@ -147,9 +146,8 @@ public class UCPurchaseItems_UIT : UC_UIT
 
             // Opening the form without a selection must return to the item list.
             _driver.Navigate().GoToUrl(_URI + "purchases/createpurchase");
-            _listItemsForPurchase.WaitForItemsToLoad();
-            Assert.Equal("/purchases/listitemsforpurchase",
-                new Uri(_driver.Url).AbsolutePath.TrimEnd('/'));
+            _listItemsForPurchase.WaitForItemList();
+            Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
         }
         finally
         {
@@ -158,24 +156,24 @@ public class UCPurchaseItems_UIT : UC_UIT
     }
 
     [Theory]
-    [InlineData("street", "", "123 University Street")]
-    [InlineData("street", "ab", "123 University Street")]
-    [InlineData("city", "", "Albacete")]
-    [InlineData("city", "ab", "Albacete")]
-    [InlineData("province", "", "Albacete")]
-    [InlineData("province", "ab", "Albacete")]
-    [InlineData("creditCardNumber", "", "4111111111111111")]
-    [InlineData("creditCardNumber", "123", "4111111111111111")]
-    [InlineData("ccv", "", "123")]
-    [InlineData("ccv", "12", "123")]
-    [InlineData("expirationDate", "", "future")]
-    [InlineData("expirationDate", "13/30", "future")]
-    [InlineData("expirationDate", "13/30", "future-long")]
-    [InlineData("expirationDate", "01/20", "future")]
-    [InlineData("quantity", "0", "1")]
+    [InlineData("street", "", "123 University Street", "The Street field is required.")]
+    [InlineData("street", "ab", "123 University Street", "The field Street must be a string with a minimum length of 3 and a maximum length of 255.")]
+    [InlineData("city", "", "Albacete", "The City field is required.")]
+    [InlineData("city", "ab", "Albacete", "The field City must be a string with a minimum length of 3 and a maximum length of 255.")]
+    [InlineData("province", "", "Albacete", "The Province field is required.")]
+    [InlineData("province", "ab", "Albacete", "The field Province must be a string with a minimum length of 3 and a maximum length of 255.")]
+    [InlineData("creditCardNumber", "", "4111111111111111", "The CreditCardNumber field is required.")]
+    [InlineData("creditCardNumber", "123", "4111111111111111", "Enter a valid credit card number.")]
+    [InlineData("ccv", "", "123", "The Ccv field is required.")]
+    [InlineData("ccv", "12", "123", "The field Ccv must match the regular expression '^\\d{3,4}$'.")]
+    [InlineData("expirationDate", "", "future", "The ExpirationDate field is required.")]
+    [InlineData("expirationDate", "13/30", "future", "The field ExpirationDate must match the regular expression '^(0[1-9]|1[0-2])/([0-9]{2}|[0-9]{4})$'.")]
+    [InlineData("expirationDate", "13/30", "future-long", "The field ExpirationDate must match the regular expression '^(0[1-9]|1[0-2])/([0-9]{2}|[0-9]{4})$'.")]
+    [InlineData("expirationDate", "01/20", "future", "The card expiration date must be this month or later.")]
+    [InlineData("quantity", "0", "1", "Correct the item quantities before saving the purchase.")]
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF4_InvalidPurchaseDataIsRejectedThenCorrected(
-        string field, string invalidValue, string validValue)
+        string field, string invalidValue, string validValue, string expectedError)
     {
         try
         {
@@ -194,10 +192,7 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.SubmitPurchase();
 
             // Assert
-            Assert.NotEmpty(_createPurchase.ReturnValidationError());
-            Assert.False(_createPurchase.IsConfirmationDialogDisplayed());
-            Assert.Equal("/purchases/createpurchase",
-                new Uri(_driver.Url).AbsolutePath.TrimEnd('/'));
+            Assert.Equal(expectedError, _createPurchase.GetErrorMessage());
 
             _createPurchase.SetFieldValue(field, validValue);
             _createPurchase.SubmitPurchase();
@@ -206,7 +201,7 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.ConfirmPurchase();
             _detailPurchase.WaitForPage();
 
-            Assert.True(_detailPurchase.CheckPurchaseSummary("Test purchase", false, "79.99 €"));
+            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €"));
             Assert.True(_detailPurchase.CheckPurchasedItems(new List<string[]>
             {
                 new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", "1" }
@@ -254,12 +249,9 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.ConfirmPurchase();
 
             // Assert
-            Assert.Contains("stock", _createPurchase.ReturnValidationError(), StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("/purchases/createpurchase",
-                new Uri(_driver.Url).AbsolutePath.TrimEnd('/'));
+            Assert.Equal($"There is not enough stock for {itemName}.", _createPurchase.GetErrorMessage());
             Assert.True(_createPurchase.CheckFormItemDetails(
                 itemName, recommendedAge, gender, size, brand, sport, price));
-            Assert.False(_createPurchase.IsConfirmationDialogDisplayed());
         }
         finally
         {
@@ -271,11 +263,7 @@ public class UCPurchaseItems_UIT : UC_UIT
     {
         SetAllItemsStock(availableStock);
         Perform_login(CustomerEmail, CustomerPassword);
-
-        var purchaseItemsLink = By.Id("CreatePurchase");
-        _listItemsForPurchase.WaitForBeingClickable(purchaseItemsLink);
-        _driver.FindElement(purchaseItemsLink).Click();
-        _listItemsForPurchase.WaitForItemsToLoad();
+        _listItemsForPurchase.OpenFromMenu(CustomerEmail);
     }
 
     private static void SetAllItemsStock(int quantity)

@@ -19,16 +19,6 @@
 <div class="container">
     <h3>Complete your purchase</h3>
 
-    @if (errorMessages.Count > 0)
-    {
-        <div class="alert alert-danger" id="purchaseErrors" role="alert">
-            @foreach (var message in errorMessages)
-            {
-                <div>@message</div>
-            }
-        </div>
-    }
-
     <div class="row">
         <div class="col-md-5">
             <h5>Selected items (@lines.Count)</h5>
@@ -40,14 +30,14 @@
             }
             @foreach (var line in lines)
             {
-                <div class="card mb-2" @key="line.Item.Id">
+                <div class="card mb-2 purchase-item" @key="line.Item.Id">
                     <div class="card-body py-2">
                         <h6 class="fw-bold mb-1">@line.Item.Name</h6>
                         <small class="text-muted d-block">Recommended age: @(line.Item.RecommendedAge?.ToString() ?? "Any age")</small>
                         <small class="text-muted d-block">Gender: @(line.Item.Gender?.ToString() ?? "All genders")</small>
                         <small class="text-muted d-block">Size: @(string.IsNullOrWhiteSpace(line.Item.Size) ? "—" : line.Item.Size)</small>
                         <small class="text-muted d-block">Brand: @line.Item.Brand</small>
-                        <small class="text-muted d-block">Sport: @SportName(line.Item)</small>
+                        <small class="text-muted d-block">Sport: @line.Item.SportName</small>
                         <small class="fw-semibold">Unit price: @FormatPrice(line.Item.Price)</small>
 
                         <div class="mt-2">
@@ -76,7 +66,18 @@
             {
                 <EditForm Model="purchase" OnValidSubmit="OpenDialog" novalidate>
                     <DataAnnotationsValidator />
-                    <ValidationSummary id="ValidationError" />
+                    <div id="ValidationError">
+                        <ValidationSummary />
+                        @if (errorMessages.Count > 0)
+                        {
+                            <div class="alert alert-danger" id="purchaseErrors" role="alert">
+                                @foreach (var message in errorMessages)
+                                {
+                                    <div>@message</div>
+                                }
+                            </div>
+                        }
+                    </div>
 
                     <h5>Delivery address</h5>
                     <div class="row mb-3">
@@ -154,7 +155,6 @@
     private PurchaseForCreateDTO purchase = new();
     private List<PurchaseLineItem> lines = new();
     private List<string> errorMessages = new();
-    private string customerUserName = string.Empty;
     private bool isSubmitting;
     private bool DialogIsOpen;
 
@@ -179,22 +179,27 @@
         purchase.PurchaseItems = lines.Select(line => line.PurchaseItem).ToList();
 
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        customerUserName = authState.User.Identity?.Name ?? string.Empty;
-        purchase.CustomerUserName = customerUserName;
-        if (string.IsNullOrWhiteSpace(customerUserName))
+        purchase.CustomerUserName = authState.User.Identity?.Name ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(purchase.CustomerUserName))
             errorMessages.Add("Could not determine the signed-in customer's username. Sign in again and retry.");
     }
 
     private void OpenDialog()
     {
+        if (ValidatePurchase())
+            DialogIsOpen = true;
+    }
+
+    private bool ValidatePurchase()
+    {
         errorMessages.Clear();
         if (!ValidateQuantities())
-            return;
+            return false;
 
-        if (string.IsNullOrWhiteSpace(customerUserName))
+        if (string.IsNullOrWhiteSpace(purchase.CustomerUserName))
         {
             errorMessages.Add("Could not determine the signed-in customer's username. Sign in again and retry.");
-            return;
+            return false;
         }
 
         // The generated client does not carry the API's CreditCard attribute,
@@ -202,16 +207,16 @@
         if (!new CreditCardAttribute().IsValid(purchase.CreditCardNumber))
         {
             errorMessages.Add("Enter a valid credit card number.");
-            return;
+            return false;
         }
 
         if (!HasCurrentOrFutureExpiration(purchase.ExpirationDate))
         {
             errorMessages.Add("The card expiration date must be this month or later.");
-            return;
+            return false;
         }
 
-        DialogIsOpen = true;
+        return true;
     }
 
     private bool ValidateQuantities()
@@ -243,37 +248,12 @@
 
     private async Task SavePurchaseAsync()
     {
-        if (isSubmitting)
+        if (isSubmitting || !ValidatePurchase())
             return;
-
-        errorMessages.Clear();
-        if (!ValidateQuantities())
-            return;
-
-        if (string.IsNullOrWhiteSpace(customerUserName))
-        {
-            errorMessages.Add("Could not determine the signed-in customer's username. Sign in again and retry.");
-            return;
-        }
-
-        if (!new CreditCardAttribute().IsValid(purchase.CreditCardNumber))
-        {
-            errorMessages.Add("Enter a valid credit card number.");
-            return;
-        }
-
-        if (!HasCurrentOrFutureExpiration(purchase.ExpirationDate))
-        {
-            errorMessages.Add("The card expiration date must be this month or later.");
-            return;
-        }
 
         isSubmitting = true;
         try
         {
-            purchase.CustomerUserName = customerUserName;
-            purchase.PurchaseItems = lines.Select(line => line.PurchaseItem).ToList();
-
             var createdPurchase = await ApiService.CreatePurchaseAsync(purchase);
             PurchaseState.ClearCart();
             Navigation.NavigateTo($"/purchases/detailpurchase?PurchaseId={createdPurchase.Id}");
@@ -304,8 +284,6 @@
 
     private void BackToItems() => Navigation.NavigateTo("/purchases/listitemsforpurchase");
 
-    private static string SportName(ItemsForPurchaseDTO item) => item.SportName;
-
     private static bool HasCurrentOrFutureExpiration(string? expirationDate)
     {
         var match = Regex.Match(expirationDate ?? string.Empty,
@@ -326,8 +304,8 @@
         return cardExpirationMonth >= currentMonth;
     }
 
-    private static string FormatPrice(double price) => $"{price:0.00} €";
-    private static string FormatPrice(decimal price) => $"{price:0.00} €";
+    private static string FormatPrice(double price) => FormatPrice(Convert.ToDecimal(price));
+    private static string FormatPrice(decimal price) => FormattableString.Invariant($"{price:0.00} €");
 
     private sealed class PurchaseLineItem(ItemsForPurchaseDTO item, PurchaseItemDTO purchaseItem)
     {

@@ -59,7 +59,8 @@
                 </select>
             </div>
             <div class="col-sm-2 col-lg-3 d-flex gap-2">
-                <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync" disabled="@isLoading">
+                <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync"
+                        disabled="@(isLoading || !RendererInfo.IsInteractive)">
                     Search items
                 </button>
                 <button class="btn btn-outline-secondary" id="ClearItemFilters" @onclick="ClearFiltersAsync" disabled="@isLoading">
@@ -101,7 +102,7 @@
                                 <td>@(item.Gender?.ToString() ?? "All genders")</td>
                                 <td>@FormatPrice(Convert.ToDecimal(item.Price))</td>
                                 <td>@(string.IsNullOrWhiteSpace(item.Size) ? "—" : item.Size)</td>
-                                <td>@GetSportName(item)</td>
+                                <td>@item.SportName</td>
                                 <td>@item.QuantityAvailableForPurchase</td>
                                 <td>
                                     <button id="itemToPurchase_@item.Id" class="btn btn-sm btn-outline-primary"
@@ -165,7 +166,7 @@
                                         <td>@FormatPrice(Convert.ToDecimal(item.Price))</td>
                                         <td>@(string.IsNullOrWhiteSpace(item.Size) ? "—" : item.Size)</td>
                                         <td>@item.Brand</td>
-                                        <td>@GetSportName(item)</td>
+                                        <td>@item.SportName</td>
                                         <td>
                                             <button id="ItemSelected_@item.Id" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(item.Id)">
                                                 Remove
@@ -219,7 +220,7 @@
             if (!selectedGender.HasValue && string.IsNullOrWhiteSpace(selectedSport))
             {
                 availableSports = items
-                    .Select(GetSportName)
+                    .Select(item => item.SportName)
                     .Where(sport => !string.IsNullOrWhiteSpace(sport))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(sport => sport)
@@ -249,20 +250,11 @@
         return SearchItemsAsync();
     }
 
-    private void AddItem(ItemsForPurchaseDTO item)
-    {
-        PurchaseState.AddItem(item);
-    }
+    private void AddItem(ItemsForPurchaseDTO item) => PurchaseState.AddItem(item);
 
-    private void RemoveItem(int itemId)
-    {
-        PurchaseState.RemoveItem(itemId);
-    }
+    private void RemoveItem(int itemId) => PurchaseState.RemoveItem(itemId);
 
-    private void ClearCart()
-    {
-        PurchaseState.ClearCart();
-    }
+    private void ClearCart() => PurchaseState.ClearCart();
 
     private void SaveSelection()
     {
@@ -276,9 +268,7 @@
 
     private bool IsSelected(int itemId) => PurchaseState.SelectedItems.Any(item => item.Id == itemId);
 
-    private static string GetSportName(ItemsForPurchaseDTO item) => item.SportName;
-
-    private static string FormatPrice(decimal amount) => $"{amount:0.00} €";
+    private static string FormatPrice(decimal amount) => FormattableString.Invariant($"{amount:0.00} €");
 
     private void OnPurchaseStateChanged()
     {

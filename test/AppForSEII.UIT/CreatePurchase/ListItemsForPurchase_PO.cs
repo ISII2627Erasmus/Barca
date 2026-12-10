@@ -27,6 +27,23 @@ namespace AppForSEII.UIT.PurchaseItems
         {
         }
 
+        public void OpenFromMenu(string customerEmail)
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+            wait.Until(driver => driver.FindElement(By.LinkText(customerEmail)).Displayed);
+            var address = wait.Until(driver => driver.FindElement(By.Id("CreatePurchase")).GetDomProperty("href"));
+            _driver.Navigate().GoToUrl(address);
+            WaitForItemList();
+        }
+
+        public void WaitForItemList()
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+            wait.Until(driver => driver.FindElement(_searchBy).Enabled);
+        }
+
         public void WaitForItemsToLoad()
         {
             // Wait for the API request to finish and the results to be shown.
@@ -38,16 +55,10 @@ namespace AppForSEII.UIT.PurchaseItems
             WaitForBeingVisible(_genderBy);
 
             SelectElement selectGender = new SelectElement(_driver.FindElement(_genderBy));
-            if (string.IsNullOrEmpty(gender))
-                selectGender.SelectByValue("");
-            else
-                selectGender.SelectByText(gender);
+            selectGender.SelectByText(string.IsNullOrEmpty(gender) ? "All genders" : gender);
 
             SelectElement selectSport = new SelectElement(_driver.FindElement(_sportBy));
-            if (string.IsNullOrEmpty(sport))
-                selectSport.SelectByValue("");
-            else
-                selectSport.SelectByText(sport);
+            selectSport.SelectByText(string.IsNullOrEmpty(sport) ? "All sports" : sport);
 
             WaitForBeingClickable(_searchBy);
             _driver.FindElement(_searchBy).Click();
@@ -66,7 +77,7 @@ namespace AppForSEII.UIT.PurchaseItems
             foreach (string itemName in itemNames)
             {
                 IWebElement button = FindItemRow(_itemsTableBy, itemName)
-                    .FindElement(By.CssSelector("button[id^='itemToPurchase_']"));
+                    .FindElement(By.TagName("button"));
                 button.Click();
             }
         }
@@ -81,7 +92,7 @@ namespace AppForSEII.UIT.PurchaseItems
         {
             ShowPurchaseCart();
             FindItemRow(_cartTableBy, itemName)
-                .FindElement(By.CssSelector("button[id^='ItemSelected_']")).Click();
+                .FindElement(By.TagName("button")).Click();
         }
 
         public void ClearPurchaseCart()
@@ -112,7 +123,7 @@ namespace AppForSEII.UIT.PurchaseItems
 
         public bool CheckItemAddDisabled(string itemName) =>
             !FindItemRow(_itemsTableBy, itemName)
-                .FindElement(By.CssSelector("button[id^='itemToPurchase_']")).Enabled;
+                .FindElement(By.TagName("button")).Enabled;
 
         public bool CheckEmptyPurchaseCart()
         {
@@ -126,14 +137,14 @@ namespace AppForSEII.UIT.PurchaseItems
             return _driver.FindElement(_noMatchesBy).Displayed;
         }
 
-        public bool CheckNoAvailableItemsMessage()
+        public string GetNoAvailableItemsMessage()
         {
             WaitForBeingVisible(_noAvailableBy);
-            return _driver.FindElement(_noAvailableBy).Displayed;
+            return _driver.FindElement(_noAvailableBy).Text;
         }
 
         private IWebElement FindItemRow(By tableBy, string itemName) =>
-            _driver.FindElement(tableBy).FindElements(By.CssSelector("tbody tr"))
+            _driver.FindElement(tableBy).FindElement(By.TagName("tbody")).FindElements(By.TagName("tr"))
                 .First(row => row.FindElement(By.TagName("td")).Text.Trim() == itemName);
     }
 }
