@@ -63,7 +63,6 @@ public class UCPurchaseItems_UIT : UC_UIT
             // Act
             _listItemsForPurchase.SelectItems(new List<string> { itemName });
             _listItemsForPurchase.SaveSelection();
-            _createPurchase.WaitForPage();
 
             _createPurchase.SetQuantity(itemName, quantity);
             _createPurchase.FillInPurchaseInfo(
@@ -71,7 +70,7 @@ public class UCPurchaseItems_UIT : UC_UIT
                 "123", CreatePurchase_PO.FutureExpirationDate(), description, wrapped);
             _createPurchase.SubmitPurchase();
 
-            _createPurchase.ConfirmPurchase();
+            _createPurchase.PressOkModalDialog();
             Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems));
         }
         finally
@@ -102,7 +101,6 @@ public class UCPurchaseItems_UIT : UC_UIT
         InitialStepsForPurchaseItems_UIT();
         _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
         _listItemsForPurchase.SaveSelection();
-        _createPurchase.WaitForPage();
         _createPurchase.SetQuantity(BasketballShoes, 2);
         _createPurchase.FillInPurchaseInfo("123 University Street", "Albacete", "Albacete",
             "4111111111111111", "123", CreatePurchase_PO.FutureExpirationDate(), "", false);
@@ -201,7 +199,6 @@ public class UCPurchaseItems_UIT : UC_UIT
             _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
             _listItemsForPurchase.ShowPurchaseCart();
             _listItemsForPurchase.SaveSelection();
-            _createPurchase.WaitForPage();
             _createPurchase.FillInPurchaseInfo(
                 "123 University Street", "Albacete", "Albacete", "4111111111111111",
                 "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
@@ -214,7 +211,7 @@ public class UCPurchaseItems_UIT : UC_UIT
 
             _createPurchase.SetFieldValue(field, validValue);
             _createPurchase.SubmitPurchase();
-            _createPurchase.ConfirmPurchase();
+            _createPurchase.PressOkModalDialog();
             var purchaseItems = new List<string[]>
             {
                 new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", "1" }
@@ -249,7 +246,6 @@ public class UCPurchaseItems_UIT : UC_UIT
             _listItemsForPurchase.SelectItems(new List<string> { itemName });
             _listItemsForPurchase.ShowPurchaseCart();
             _listItemsForPurchase.SaveSelection();
-            _createPurchase.WaitForPage();
             _createPurchase.FillInPurchaseInfo(
                 "123 University Street", "Albacete", "Albacete", "4111111111111111",
                 "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
@@ -259,7 +255,7 @@ public class UCPurchaseItems_UIT : UC_UIT
 
             // Act
             _createPurchase.SubmitPurchase();
-            _createPurchase.ConfirmPurchase();
+            _createPurchase.PressOkModalDialog();
 
             // Assert
             Assert.Equal(($"There is not enough stock for {itemName}.", true),

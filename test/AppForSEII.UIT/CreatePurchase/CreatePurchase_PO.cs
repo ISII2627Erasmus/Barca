@@ -25,8 +25,6 @@ public class CreatePurchase_PO : PageObject
     {
     }
 
-    public void WaitForPage() => WaitForBeingVisible(_streetBy);
-
     public void FillInPurchaseInfo(
         string street,
         string city,
@@ -69,6 +67,7 @@ public class CreatePurchase_PO : PageObject
 
     public void SetQuantity(string itemName, int quantity)
     {
+        WaitForBeingVisible(_streetBy);
         var itemCard = FindItemCard(itemName);
         FillText(itemCard.FindElement(By.TagName("input")),
             quantity.ToString(CultureInfo.InvariantCulture));
@@ -97,10 +96,9 @@ public class CreatePurchase_PO : PageObject
     public bool CheckCheckoutSummary(string itemName, string recommendedAge, string gender,
         string size, string brand, string sport, string price, string total)
     {
-        WaitForBeingVisible(_dialogBy);
-        return CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price)
-            && _driver.FindElement(By.Id("purchaseTotal")).Text == $"Total: {total}"
-            && CheckModalBodyText(total, _dialogBy);
+        return CheckModalBodyText(total, _dialogBy)
+            && CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price)
+            && _driver.FindElement(By.Id("purchaseTotal")).Text == $"Total: {total}";
     }
 
     public void SubmitPurchase()
@@ -113,12 +111,6 @@ public class CreatePurchase_PO : PageObject
     {
         WaitForBeingVisible(_validationErrorBy);
         return _driver.FindElement(_validationErrorBy).Text;
-    }
-
-    public void ConfirmPurchase()
-    {
-        WaitForBeingClickable(By.Id("Button_DialogOK"));
-        _driver.FindElement(By.Id("Button_DialogOK")).Click();
     }
 
     public void CancelConfirmation()

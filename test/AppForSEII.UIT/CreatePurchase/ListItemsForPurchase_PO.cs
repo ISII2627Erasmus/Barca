@@ -44,32 +44,29 @@ namespace AppForSEII.UIT.PurchaseItems
             wait.Until(driver => driver.FindElement(_searchBy).Enabled);
         }
 
-        public void WaitForItemsToLoad()
+        private void RefreshResults(By button)
         {
-            // Wait for the API request to finish and the results to be shown.
-            System.Threading.Thread.Sleep(2000);
+            var heading = By.Id("results-heading");
+            var previous = _driver.FindElement(heading);
+            _driver.FindElement(button).Click();
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
+                .Until(driver => !previous.Equals(driver.FindElement(heading)));
         }
 
         public void SearchItems(string gender, string sport)
         {
-            WaitForBeingVisible(_genderBy);
-
             SelectElement selectGender = new SelectElement(_driver.FindElement(_genderBy));
             selectGender.SelectByText(string.IsNullOrEmpty(gender) ? "All genders" : gender);
 
             SelectElement selectSport = new SelectElement(_driver.FindElement(_sportBy));
             selectSport.SelectByText(string.IsNullOrEmpty(sport) ? "All sports" : sport);
 
-            WaitForBeingClickable(_searchBy);
-            _driver.FindElement(_searchBy).Click();
-            WaitForItemsToLoad();
+            RefreshResults(_searchBy);
         }
 
         public void ClearFilters()
         {
-            WaitForBeingClickable(_clearFiltersBy);
-            _driver.FindElement(_clearFiltersBy).Click();
-            WaitForItemsToLoad();
+            RefreshResults(_clearFiltersBy);
         }
 
         public void SelectItems(List<string> itemNames)
