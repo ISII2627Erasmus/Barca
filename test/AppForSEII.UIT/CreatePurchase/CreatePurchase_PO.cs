@@ -74,8 +74,15 @@ public class CreatePurchase_PO : PageObject
             quantity.ToString(CultureInfo.InvariantCulture));
     }
 
-    public bool CheckFormItemDetails(
+    public (string Message, bool ItemMatches) GetStockErrorSummary(
         string itemName, string recommendedAge, string gender,
+        string size, string brand, string sport, string price)
+    {
+        string message = GetErrorMessage();
+        return (message, CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price));
+    }
+
+    private bool CheckFormItemDetails(string itemName, string recommendedAge, string gender,
         string size, string brand, string sport, string price)
     {
         string details = FindItemCard(itemName).Text;
@@ -87,11 +94,13 @@ public class CreatePurchase_PO : PageObject
             && details.Contains($"Unit price: {price}");
     }
 
-    public bool CheckFormTotal(string total)
+    public bool CheckCheckoutSummary(string itemName, string recommendedAge, string gender,
+        string size, string brand, string sport, string price, string total)
     {
-        var totalBy = By.Id("purchaseTotal");
-        return new WebDriverWait(_driver, TimeSpan.FromSeconds(10)).Until(
-            _ => _driver.FindElement(totalBy).Text.Contains(total));
+        WaitForBeingVisible(_dialogBy);
+        return CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price)
+            && _driver.FindElement(By.Id("purchaseTotal")).Text == $"Total: {total}"
+            && CheckModalBodyText(total, _dialogBy);
     }
 
     public void SubmitPurchase()
@@ -105,14 +114,6 @@ public class CreatePurchase_PO : PageObject
         WaitForBeingVisible(_validationErrorBy);
         return _driver.FindElement(_validationErrorBy).Text;
     }
-
-    public bool IsConfirmationDialogDisplayed() =>
-        _driver.FindElements(_dialogBy).Any(element => element.Displayed);
-
-    public void WaitForConfirmationDialog() => WaitForBeingVisible(_dialogBy);
-
-    public bool ConfirmationMessageContains(string expectedText) =>
-        CheckModalBodyText(expectedText, _dialogBy);
 
     public void ConfirmPurchase()
     {

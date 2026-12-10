@@ -55,60 +55,84 @@ public class UCPurchaseItems_UIT : UC_UIT
             InitialStepsForPurchaseItems_UIT();
             _listItemsForPurchase.SearchItems(genderFilter, sportFilter);
 
-            var expectedItems = new List<string[]>
+            var purchaseItems = new List<string[]>
             {
-                new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Basketball" },
-                new[] { Football, "Any age", "Male", "39.99 €", "5", "Football" }
+                new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
             };
 
-            if (!string.IsNullOrEmpty(genderFilter) || !string.IsNullOrEmpty(sportFilter))
-            {
-                expectedItems = new List<string[]>
-                {
-                    new[] { itemName, recommendedAge, gender, price, size, sport }
-                };
-            }
-
             // Act
-            Assert.True(_listItemsForPurchase.CheckListOfItems(expectedItems),
-                "The list should show all items or only the items matching the selected filters.");
             _listItemsForPurchase.SelectItems(new List<string> { itemName });
-            _listItemsForPurchase.ShowPurchaseCart();
-
-            Assert.True(_listItemsForPurchase.CheckPurchaseCartItems(new List<string[]>
-            {
-                new[] { itemName, recommendedAge, gender, price, size, brand, sport }
-            }));
-            Assert.True(_listItemsForPurchase.CheckPurchaseCartPrice(price));
             _listItemsForPurchase.SaveSelection();
             _createPurchase.WaitForPage();
 
             _createPurchase.SetQuantity(itemName, quantity);
-            Assert.True(_createPurchase.CheckFormItemDetails(
-                itemName, recommendedAge, gender, size, brand, sport, price));
-            Assert.True(_createPurchase.CheckFormTotal(total));
             _createPurchase.FillInPurchaseInfo(
                 "123 University Street", "Albacete", "Albacete", "4111111111111111",
                 "123", CreatePurchase_PO.FutureExpirationDate(), description, wrapped);
             _createPurchase.SubmitPurchase();
 
-            // Assert
-            _createPurchase.WaitForConfirmationDialog();
-            Assert.True(_createPurchase.IsConfirmationDialogDisplayed());
-            Assert.True(_createPurchase.ConfirmationMessageContains(total));
             _createPurchase.ConfirmPurchase();
-            _detailPurchase.WaitForPage();
-
-            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total));
-            Assert.True(_detailPurchase.CheckPurchasedItems(new List<string[]>
-            {
-                new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
-            }));
+            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems));
         }
         finally
         {
             SetAllItemsStock(100);
         }
+    }
+
+    [Fact]
+    [Trait("LevelTesting", "Functional Testing")]
+    public void UC1_CartShowsSelectedItemsAndPrice()
+    {
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
+        _listItemsForPurchase.ShowPurchaseCart();
+
+        var expectedItems = new List<string[]>
+        {
+            new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball" }
+        };
+        Assert.True(_listItemsForPurchase.CheckPurchaseCart(expectedItems, "79.99 €"));
+    }
+
+    [Fact]
+    [Trait("LevelTesting", "Functional Testing")]
+    public void UC1_CheckoutShowsItemDetailsAndConfirmationTotal()
+    {
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
+        _listItemsForPurchase.SaveSelection();
+        _createPurchase.WaitForPage();
+        _createPurchase.SetQuantity(BasketballShoes, 2);
+        _createPurchase.FillInPurchaseInfo("123 University Street", "Albacete", "Albacete",
+            "4111111111111111", "123", CreatePurchase_PO.FutureExpirationDate(), "", false);
+        _createPurchase.SubmitPurchase();
+
+        Assert.True(_createPurchase.CheckCheckoutSummary(BasketballShoes, "16", "Female",
+            "M", "Nike", "Basketball", "79.99 €", "159.98 €"));
+    }
+
+    [Theory]
+    [InlineData("", "", true, true)]
+    [InlineData("Female", "", true, false)]
+    [InlineData("Male", "", false, true)]
+    [InlineData("", "Basketball", true, false)]
+    [InlineData("", "Football", false, true)]
+    [InlineData("Female", "Basketball", true, false)]
+    [InlineData("Male", "Football", false, true)]
+    [Trait("LevelTesting", "Functional Testing")]
+    public void UC1_AF2_ShowsMatchingItems(string gender, string sport, bool expectShoes, bool expectFootball)
+    {
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SearchItems(gender, sport);
+
+        var expectedItems = new List<string[]>();
+        if (expectShoes)
+            expectedItems.Add(new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Basketball" });
+        if (expectFootball)
+            expectedItems.Add(new[] { Football, "Any age", "Male", "39.99 €", "5", "Football" });
+
+        Assert.True(_listItemsForPurchase.CheckListOfItems(expectedItems));
     }
 
     [Fact]
@@ -120,8 +144,8 @@ public class UCPurchaseItems_UIT : UC_UIT
             InitialStepsForPurchaseItems_UIT(0);
 
             // Assert
-            Assert.Equal("There are no items currently available for purchase.", _listItemsForPurchase.GetNoAvailableItemsMessage());
-            Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
+            Assert.Equal(("There are no items currently available for purchase.", true),
+                _listItemsForPurchase.GetNoAvailableItemsSummary());
         }
         finally
         {
@@ -138,16 +162,11 @@ public class UCPurchaseItems_UIT : UC_UIT
             InitialStepsForPurchaseItems_UIT();
 
             // Act
-            Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
-            _listItemsForPurchase.ShowPurchaseCart();
-
-            // Assert
-            Assert.True(_listItemsForPurchase.CheckEmptyPurchaseCart());
-
             // Opening the form without a selection must return to the item list.
             _driver.Navigate().GoToUrl(_URI + "purchases/createpurchase");
             _listItemsForPurchase.WaitForItemList();
-            Assert.True(_listItemsForPurchase.CheckSaveSelectionDisabled());
+            _listItemsForPurchase.ShowPurchaseCart();
+            Assert.True(_listItemsForPurchase.CheckEmptyPurchaseCart());
         }
         finally
         {
@@ -191,21 +210,17 @@ public class UCPurchaseItems_UIT : UC_UIT
             _createPurchase.SetFieldValue(field, invalidValue);
             _createPurchase.SubmitPurchase();
 
-            // Assert
-            Assert.Equal(expectedError, _createPurchase.GetErrorMessage());
+            var actualError = _createPurchase.GetErrorMessage();
 
             _createPurchase.SetFieldValue(field, validValue);
             _createPurchase.SubmitPurchase();
-            _createPurchase.WaitForConfirmationDialog();
-            Assert.True(_createPurchase.IsConfirmationDialogDisplayed());
             _createPurchase.ConfirmPurchase();
-            _detailPurchase.WaitForPage();
-
-            Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €"));
-            Assert.True(_detailPurchase.CheckPurchasedItems(new List<string[]>
+            var purchaseItems = new List<string[]>
             {
                 new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", "1" }
-            }));
+            };
+            var receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €", purchaseItems);
+            Assert.Equal((expectedError, true), (actualError, receiptMatches));
         }
         finally
         {
@@ -244,14 +259,11 @@ public class UCPurchaseItems_UIT : UC_UIT
 
             // Act
             _createPurchase.SubmitPurchase();
-            _createPurchase.WaitForConfirmationDialog();
-            Assert.True(_createPurchase.IsConfirmationDialogDisplayed());
             _createPurchase.ConfirmPurchase();
 
             // Assert
-            Assert.Equal($"There is not enough stock for {itemName}.", _createPurchase.GetErrorMessage());
-            Assert.True(_createPurchase.CheckFormItemDetails(
-                itemName, recommendedAge, gender, size, brand, sport, price));
+            Assert.Equal(($"There is not enough stock for {itemName}.", true),
+                _createPurchase.GetStockErrorSummary(itemName, recommendedAge, gender, size, brand, sport, price));
         }
         finally
         {

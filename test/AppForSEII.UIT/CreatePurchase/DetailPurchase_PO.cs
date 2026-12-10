@@ -13,9 +13,7 @@ public class DetailPurchase_PO : PageObject
     {
     }
 
-    public void WaitForPage() => WaitForBeingVisible(_purchaseItemsBy);
-
-    public bool CheckPurchaseSummary(string customerName, string description, bool wrapped, string total)
+    public bool CheckPurchaseSummary(string customerName, string description, bool wrapped, string total, List<string[]> purchaseItems)
     {
         WaitForBeingVisible(_totalPriceBy);
         bool result = _driver.FindElement(By.Id("NameSurname")).Text == customerName;
@@ -28,11 +26,6 @@ public class DetailPurchase_PO : PageObject
             == (string.IsNullOrWhiteSpace(description) ? "-" : description);
         result = result && _driver.FindElement(By.Id("Wrapped")).Text == (wrapped ? "Yes" : "No");
         result = result && _driver.FindElement(_totalPriceBy).Text.Contains(total);
-        return result;
-    }
-
-    public bool CheckPurchasedItems(List<string[]> expectedRows)
-    {
-        return CheckBodyTable(expectedRows, _purchaseItemsBy);
+        return result && CheckBodyTable(purchaseItems, _purchaseItemsBy);
     }
 }

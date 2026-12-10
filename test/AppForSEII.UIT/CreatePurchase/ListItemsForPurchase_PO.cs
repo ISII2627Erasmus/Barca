@@ -111,11 +111,8 @@ namespace AppForSEII.UIT.PurchaseItems
         public bool CheckListOfItems(List<string[]> expectedItems) =>
             CheckBodyTable(expectedItems, _itemsTableBy);
 
-        public bool CheckPurchaseCartItems(List<string[]> expectedItems) =>
-            CheckBodyTable(expectedItems, _cartTableBy);
-
-        public bool CheckPurchaseCartPrice(string expectedPrice) =>
-            FindCart().Text.Contains(expectedPrice);
+        public bool CheckPurchaseCart(List<string[]> expectedItems, string expectedPrice) =>
+            CheckBodyTable(expectedItems, _cartTableBy) && FindCart().Text.Contains(expectedPrice);
 
         public bool CheckSaveSelectionDisabled() => !FindSave().Enabled;
 
@@ -128,7 +125,7 @@ namespace AppForSEII.UIT.PurchaseItems
         public bool CheckEmptyPurchaseCart()
         {
             WaitForBeingVisible(_emptyCartBy);
-            return _driver.FindElement(_emptyCartBy).Displayed;
+            return _driver.FindElement(_emptyCartBy).Displayed && CheckSaveSelectionDisabled();
         }
 
         public bool CheckNoMatchingItemsMessage()
@@ -137,10 +134,10 @@ namespace AppForSEII.UIT.PurchaseItems
             return _driver.FindElement(_noMatchesBy).Displayed;
         }
 
-        public string GetNoAvailableItemsMessage()
+        public (string Message, bool SaveDisabled) GetNoAvailableItemsSummary()
         {
             WaitForBeingVisible(_noAvailableBy);
-            return _driver.FindElement(_noAvailableBy).Text;
+            return (_driver.FindElement(_noAvailableBy).Text, CheckSaveSelectionDisabled());
         }
 
         private IWebElement FindItemRow(By tableBy, string itemName) =>
