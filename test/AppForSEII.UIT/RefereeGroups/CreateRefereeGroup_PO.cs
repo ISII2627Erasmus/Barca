@@ -37,7 +37,12 @@ namespace AppForSEII.UIT.RefereeGroups
         {
             var submitButton = _driver.FindElement(_submitBy);
             ((IJavaScriptExecutor)_driver).ExecuteScript(
-                "arguments[0].scrollIntoView({ block: 'center' });", submitButton);
+                "arguments[0].scrollIntoView({ block: 'start' }); window.scrollTo(0, document.documentElement.scrollHeight);",
+                submitButton);
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(10)).Until(d =>
+                (bool)((IJavaScriptExecutor)d).ExecuteScript(
+                    "const button = arguments[0].getBoundingClientRect(); return button.top >= 0 && button.bottom <= window.innerHeight;",
+                    d.FindElement(_submitBy)));
             WaitForBeingClickable(_submitBy);
             _driver.FindElement(_submitBy).Click();
         }
