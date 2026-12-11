@@ -11,10 +11,27 @@ namespace AppForSEII.UIT.CreateGame
         {
         }
 
+
+        private void LoginAndWait(string email, string password)
+        {
+            Perform_login(email, password);
+
+            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.Until(driver =>
+                !driver.Url.Contains(
+                    "/Account/Login",
+                    StringComparison.OrdinalIgnoreCase));
+
+            _output.WriteLine("URL after login: " + _driver.Url);
+        }
+
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckTeamSelectionInteractions()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
 
 
@@ -51,9 +68,10 @@ namespace AppForSEII.UIT.CreateGame
 
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsByCaptainAndSport()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -83,9 +101,10 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchWithNoMatchingTeams()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -99,9 +118,10 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckMultipleTeamSelection()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -136,10 +156,25 @@ namespace AppForSEII.UIT.CreateGame
 
         private CreateGame_PO OpenCreateGamePage()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
+
+            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+typeof(OpenQA.Selenium.NoSuchElementException),
+typeof(OpenQA.Selenium.StaleElementReferenceException));
+
+            wait.Until(driver =>
+                driver.Url.Contains("/games/listteamsforgame"));
+
+            wait.Until(driver =>
+                driver.FindElements(
+                    OpenQA.Selenium.By.Id("CaptainName"))
+                    .Any(element => element.Displayed));
 
             var teamsPage = new ListTeamsForGame_PO(
                 _driver, _output);
@@ -154,9 +189,6 @@ namespace AppForSEII.UIT.CreateGame
 
             teamsPage.ConfirmTeams();
 
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
             wait.Until(driver =>
                 driver.Url.Contains("/games/creategame"));
 
@@ -164,6 +196,7 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckCreateGameSuccessfully()
         {
             var page = OpenCreateGamePage();
@@ -237,6 +270,7 @@ namespace AppForSEII.UIT.CreateGame
 
 
         [Theory]
+        [Trait("LevelTesting", "Funcional Testing")]
         [InlineData("", 7, "University Sports Hall",
             "You are invited to our game.",
             "Game name is required.")]
@@ -274,11 +308,12 @@ namespace AppForSEII.UIT.CreateGame
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckErrorMessage(expectedError));
+            Assert.Equal(expectedError, page.GetErrorMessage());
         }
 
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckDuplicateGameName()
         {
             var page = OpenCreateGamePage();
@@ -327,14 +362,16 @@ namespace AppForSEII.UIT.CreateGame
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckErrorMessage(
-                "A game with this name already exists."));
+            Assert.Equal(
+    "A game with this name already exists. Please choose another name.",
+    page.GetErrorMessage());
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckInsufficientTeams()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -372,6 +409,7 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckGameWithoutDescription()
         {
             var page = OpenCreateGamePage();
@@ -404,9 +442,10 @@ namespace AppForSEII.UIT.CreateGame
 
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsBySport()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -439,9 +478,10 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsByCaptain()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -466,9 +506,10 @@ namespace AppForSEII.UIT.CreateGame
 
 
         [Fact(Skip = "First execute dbo.Teams.UITest.sql and after testing execute dbo.Teams.UITestCleanup.sql")]
+        [Trait("LevelTesting", "Funcional Testing")]
         public void CheckNoAvailableTeams()
         {
-            Perform_login("ana@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -480,10 +521,11 @@ namespace AppForSEII.UIT.CreateGame
         }
 
         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
 
         public void CheckUserWithoutPermission()
         {
-            Perform_login("mia@alu.uclm.es", "OtherPass12$");
+            LoginAndWait("mia@alu.uclm.es", "OtherPass12$");
 
             _driver.Navigate().GoToUrl(
                 _URI + "games/listteamsforgame");
@@ -512,8 +554,9 @@ namespace AppForSEII.UIT.CreateGame
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckErrorMessage(
-                "You do not have permission to create this game. You must be the captain of at least one selected team."));
+            Assert.Equal(
+    "You do not have permission to create this game. You must be the captain of at least one selected team.",
+    page.GetErrorMessage());
 
         }
     }
