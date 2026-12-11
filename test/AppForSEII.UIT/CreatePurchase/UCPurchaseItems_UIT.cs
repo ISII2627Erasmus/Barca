@@ -193,7 +193,9 @@ public class UCPurchaseItems_UIT : UC_UIT
             "123 University Street", "Albacete", "Albacete", "4111111111111111",
             "123", CreatePurchase_PO.FutureExpirationDate(), "Test purchase", false);
 
-        // Break on SubmitPurchase below and run dbo.Items.QuantityAvailableForPurchase0.sql.
+        // Break on SubmitPurchase below(on line 199) and run dbo.Items.QuantityAvailableForPurchase0.sql. 
+        // So that Stock is zero and purchase process gives an error,
+        // I guess this flow is when a user has the purchase form open and meanwhile another user buys the last item in stock.
         // After the case, restore stock with dbo.Items.QuantityAvailableForPurchase100.sql.
 
         _createPurchase.SubmitPurchase();
