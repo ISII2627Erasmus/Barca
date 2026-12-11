@@ -108,6 +108,14 @@ public class CreatePurchase_PO : PageObject
         _driver.FindElement(_submitBy).Click();
     }
 
+    // Exam practice only: uncomment when a scenario returns from checkout to change the selection.
+    // public void PressModifyItems()
+    // {
+    //     var modifyButton = By.Id("backToPurchaseItems");
+    //     WaitForBeingClickable(modifyButton);
+    //     _driver.FindElement(modifyButton).Click();
+    // }
+
     public string GetErrorMessage()
     {
         WaitForBeingVisible(_validationErrorBy);

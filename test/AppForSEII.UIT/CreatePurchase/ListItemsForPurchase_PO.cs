@@ -12,7 +12,10 @@ namespace AppForSEII.UIT.PurchaseItems
         private By _cartBy = By.Id("PurchaseCart");
         private By _saveBy = By.Id("SavePurchaseSelection");
         private By _itemsTableBy = By.Id("TableOfItems");
+        private By _cartTableBy = By.Id("SelectedItems");
+        private By _clearCartBy = By.Id("ClearPurchaseCart");
         private By _emptyCartBy = By.Id("EmptyPurchaseCart");
+        private By _noMatchesBy = By.Id("NoItemsMatchFilters");
         private By _noAvailableBy = By.Id("NoAvailablePurchaseItems");
 
         private IWebElement FindCart() => _driver.FindElement(_cartBy);
@@ -44,7 +47,9 @@ namespace AppForSEII.UIT.PurchaseItems
         {
             var heading = By.Id("results-heading");
             var previous = _driver.FindElement(heading);
-            _driver.FindElement(button).Click();
+            // Click the search button to refresh the results
+            _driver.FindElement(button).Click(); 
+            // Wait for 30 second until the heading element no longer equals the one that was before clicking the search button, indicating that the results have been refreshed 
             new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
                 .Until(driver => !previous.Equals(driver.FindElement(heading)));
         }
@@ -76,6 +81,34 @@ namespace AppForSEII.UIT.PurchaseItems
             WaitForBeingClickable(_cartBy);
             FindCart().Click();
         }
+       
+        // Currently commented in order to achieve 100% coverage of flows in use case
+        // public void ModifyPurchaseCart(string itemName) // clicks the Remove button of the item in the cart, removes the passed item from the cart
+        // {
+        //     ShowPurchaseCart();
+        //     FindItemRow(_cartTableBy, itemName)
+        //         .FindElement(By.TagName("button")).Click();
+        // }
+
+        // public void ClearPurchaseCart()
+        // {
+        //     ShowPurchaseCart();
+        //     WaitForBeingClickable(_clearCartBy);
+        //     _driver.FindElement(_clearCartBy).Click();
+        // }
+
+
+        // public bool CheckNoMatchingItemsMessage()
+        // {
+        //     WaitForBeingVisible(_noMatchesBy);
+        //     return _driver.FindElement(_noMatchesBy).Displayed;
+        // }
+
+        // public bool CheckPurchaseCart(List<string[]> expectedItems, string expectedPrice) => CheckBodyTable(expectedItems, _cartTableBy) && FindCart().Text.Contains(expectedPrice);
+
+        // public bool CheckSaveSelectionEnabled() => FindSave().Enabled;
+
+        // public bool CheckItemAddDisabled(string itemName) => !FindItemRow(_itemsTableBy, itemName).FindElement(By.TagName("button")).Enabled;
 
         public void SaveSelection()
         {

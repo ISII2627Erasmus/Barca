@@ -28,4 +28,13 @@ public class DetailPurchase_PO : PageObject
         result = result && _driver.FindElement(_totalPriceBy).Text.Contains(total);
         return result && CheckBodyTable(purchaseItems, _purchaseItemsBy);
     }
+
+    // Exam practice only: the specified flows already check all receipt rows in CheckPurchaseSummary.
+    // Uncomment to check whether a removed item is absent from the final receipt.
+    // public bool IsItemOnReceipt(string itemName)
+    // {
+    //     WaitForBeingVisible(_purchaseItemsBy);
+    //     var names = _driver.FindElement(_purchaseItemsBy).FindElements(By.CssSelector("tbody tr > td:first-child"));
+    //     return names.Any(cell => cell.Text.Trim() == itemName);
+    // }
 }
