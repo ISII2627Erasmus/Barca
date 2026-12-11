@@ -80,17 +80,9 @@ namespace AppForSEII.UIT.RefereeGroups
             return _driver.FindElement(refereeBy).Text;
         }
 
-        public IReadOnlyList<string> GameCards() =>
-            _driver.FindElements(By.Id("TableOfGames"))
-                .SelectMany(table => table.FindElements(By.XPath("./div")))
-                .Select(card => card.Text)
-                .ToList();
+        public bool HasGameCards() => _driver.FindElements(_gamesBy).Count > 0;
 
-        public IReadOnlyList<string> RefereeCards() =>
-            _driver.FindElements(By.Id("TableOfReferees"))
-                .SelectMany(table => table.FindElements(By.XPath("./div")))
-                .Select(card => card.Text)
-                .ToList();
+        public bool HasRefereeCards() => _driver.FindElements(_refereesBy).Count > 0;
 
         public string NoGamesMessage()
         {
@@ -115,9 +107,6 @@ namespace AppForSEII.UIT.RefereeGroups
         public void AddReferee(string refereeId)
         {
             var addButtonBy = By.Id($"refereeToGroup_{refereeId}");
-            var addButton = _driver.FindElement(addButtonBy);
-            ((IJavaScriptExecutor)_driver).ExecuteScript(
-                "arguments[0].scrollIntoView({ block: 'center' });", addButton);
             WaitForBeingClickable(addButtonBy);
             _driver.FindElement(addButtonBy).Click();
             WaitForBeingVisible(By.Id($"refereeAdded_{refereeId}"));

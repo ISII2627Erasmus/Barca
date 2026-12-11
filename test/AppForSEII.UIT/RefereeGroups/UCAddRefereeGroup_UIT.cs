@@ -5,6 +5,13 @@ namespace AppForSEII.UIT.RefereeGroups
 {
     public class UCAddRefereeGroup_UIT : UC_UIT
     {
+        private const string RoleTooLong = "RRRRRRRRRR" + "RRRRRRRRRR" + "R";
+        private const string RoleDescriptionTooLong =
+            "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" +
+            "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" +
+            "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" +
+            "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD";
+
         private readonly SelectRefereesForRefereeGroup_PO _select;
         private readonly DetailRefereeGroup_PO _detailRefereeGroup;
         private readonly CreateRefereeGroup_PO _createRefereeGroup;
@@ -61,7 +68,7 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.Equal(
                 "There are no eligible future games for the selected sport.",
                 _select.NoGamesMessage());
-            Assert.Equal(Array.Empty<string>(), _select.GameCards());
+            Assert.False(_select.HasGameCards());
         }
 
         [Fact]
@@ -90,7 +97,7 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.Equal(
                 "There are no referees available for this game.",
                 _select.NoRefereesMessage());
-            Assert.Equal(Array.Empty<string>(), _select.RefereeCards());
+            Assert.False(_select.HasRefereeCards());
         }
 
         [Fact]
@@ -155,24 +162,16 @@ namespace AppForSEII.UIT.RefereeGroups
         }
 
 
-        public static IEnumerable<object[]> TestCasesFor_AF4_InvalidRefereeGroupData()
-        {
-            return new List<object[]>
-            {
-                new object[] { "TC_CREATE_02", "", "Main referee", "Leads the game", "The Name field is required.", true },
-                new object[] { "TC_CREATE_03", "AB", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true },
-                new object[] { "TC_CREATE_04", "12345678901", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true },
-                new object[] { "TC_CREATE_05", "UIT Group", "", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
-                new object[] { "TC_CREATE_06", "UIT Group", "AB", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
-                new object[] { "TC_CREATE_07", "UIT Group", new string('R', 21), "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
-                new object[] { "TC_CREATE_08", "UIT Group", "Main referee", "", "Enter a role description from 3 to 255 characters for Jordan Lee.", false },
-                new object[] { "TC_CREATE_09", "UIT Group", "Main referee", "Hi", "Enter a role description from 3 to 255 characters for Jordan Lee.", false },
-                new object[] { "TC_CREATE_10", "UIT Group", "Main referee", new string('D', 256), "Enter a role description from 3 to 255 characters for Jordan Lee.", false }
-            };
-        }
-
         [Theory]
-        [MemberData(nameof(TestCasesFor_AF4_InvalidRefereeGroupData))]
+        [InlineData("TC_CREATE_02", "", "Main referee", "Leads the game", "The Name field is required.", true)]
+        [InlineData("TC_CREATE_03", "AB", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true)]
+        [InlineData("TC_CREATE_04", "12345678901", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true)]
+        [InlineData("TC_CREATE_05", "UIT Group", "", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false)]
+        [InlineData("TC_CREATE_06", "UIT Group", "AB", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false)]
+        [InlineData("TC_CREATE_07", "UIT Group", RoleTooLong, "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false)]
+        [InlineData("TC_CREATE_08", "UIT Group", "Main referee", "", "Enter a role description from 3 to 255 characters for Jordan Lee.", false)]
+        [InlineData("TC_CREATE_09", "UIT Group", "Main referee", "Hi", "Enter a role description from 3 to 255 characters for Jordan Lee.", false)]
+        [InlineData("TC_CREATE_10", "UIT Group", "Main referee", RoleDescriptionTooLong, "Enter a role description from 3 to 255 characters for Jordan Lee.", false)]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_CREATE_02_to_10_AF4_InvalidRequiredData(
             string testCaseId, string name, string role, string roleDescription, string expectedError, bool validationSummary)
