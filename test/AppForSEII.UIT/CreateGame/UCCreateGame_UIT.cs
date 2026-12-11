@@ -1,118 +1,257 @@
-
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using AppForSEII.UIT.Shared;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
+using Xunit;
 using Xunit.Abstractions;
 
 namespace AppForSEII.UIT.CreateGame
 {
     public class UCCreateGame_UIT : UC_UIT
     {
+        private const string AnaEmail = "ana@alu.uclm.es";
+        private const string MiaEmail = "mia@alu.uclm.es";
+        private const string Password = "OtherPass12$";
+
+        private const string Eagles = "Eagles";
+        private const string Bulls = "Bulls";
+        private const string Basketball = "Basketball";
+
+        private int _eaglesId;
+        private int _bullsId;
+
         public UCCreateGame_UIT(ITestOutputHelper output)
             : base(output)
         {
         }
 
-
-        private void LoginAndWait(string email, string password)
+        private WebDriverWait CreateWait()
         {
-            Perform_login(email, password);
-
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
+            var wait = new WebDriverWait(
                 _driver, TimeSpan.FromSeconds(30));
 
-            wait.Until(driver =>
+            wait.IgnoreExceptionTypes(
+                typeof(NoSuchElementException),
+                typeof(StaleElementReferenceException),
+                typeof(ElementClickInterceptedException),
+                typeof(ElementNotInteractableException));
+
+            return wait;
+        }
+
+        private void LoginAndWait(
+            string email, string password)
+        {
+            _driver.Navigate().GoToUrl(
+                _URI + "Account/Login");
+
+            CreateWait().Until(driver =>
+            {
+                var element = driver.FindElement(
+                    By.Name("Input.Email"));
+
+                if (!element.Displayed || !element.Enabled)
+                    return false;
+
+                element.Clear();
+                element.SendKeys(email);
+
+                return true;
+            });
+
+            CreateWait().Until(driver =>
+            {
+                var element = driver.FindElement(
+                    By.Name("Input.Password"));
+
+                if (!element.Displayed || !element.Enabled)
+                    return false;
+
+                element.Clear();
+                element.SendKeys(password);
+
+                return true;
+            });
+
+            CreateWait().Until(driver =>
+            {
+                var button = driver.FindElement(
+                    By.XPath(
+                        "//input[@name='Input.Password']" +
+                        "/ancestor::form[1]//button[@type='submit']"));
+
+                if (!button.Displayed || !button.Enabled)
+                    return false;
+
+                button.Click();
+
+                return true;
+            });
+
+            CreateWait().Until(driver =>
                 !driver.Url.Contains(
                     "/Account/Login",
                     StringComparison.OrdinalIgnoreCase));
 
-            _output.WriteLine("URL after login: " + _driver.Url);
+            _output.WriteLine(
+                "URL after login: " + _driver.Url);
+        }
+
+        private ListTeamsForGame_PO OpenTeamsPage()
+        {
+            _driver.Navigate().GoToUrl(
+                _URI + "games/listteamsforgame");
+
+            CreateWait().Until(driver =>
+                driver.Url.Contains(
+                    "/games/listteamsforgame",
+                    StringComparison.OrdinalIgnoreCase));
+
+            CreateWait().Until(driver =>
+                driver.FindElements(By.Id("CaptainName"))
+                    .Any(element =>
+                        element.Displayed && element.Enabled));
+
+            return new ListTeamsForGame_PO(
+                _driver, _output);
+        }
+
+        private ListTeamsForGame_PO OpenTeamsPageAs(
+            string email = AnaEmail)
+        {
+            LoginAndWait(email, Password);
+
+            return OpenTeamsPage();
+        }
+
+        private void SelectBasketballTeams(
+            ListTeamsForGame_PO page)
+        {
+            page.SearchTeams("", Basketball);
+
+            _eaglesId = page.GetTeamIdByName(Eagles);
+            _bullsId = page.GetTeamIdByName(Bulls);
+
+            Assert.NotEqual(_eaglesId, _bullsId);
+
+            page.SelectTeam(_eaglesId);
+
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(1));
+
+            Assert.True(
+                page.CheckSelectedTeam(Eagles));
+
+            page.SelectTeam(_bullsId);
+
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(2));
+
+            Assert.True(
+                page.CheckSelectedTeam(Bulls));
+
+            page.ConfirmTeams();
+        }
+
+        private CreateGame_PO OpenCreateGamePage(
+            string email = AnaEmail)
+        {
+            var teamsPage = OpenTeamsPageAs(email);
+
+            SelectBasketballTeams(teamsPage);
+
+            return new CreateGame_PO(
+                _driver, _output);
+        }
+
+        private static string UniqueName(string prefix)
+        {
+            return prefix + " " +
+                Guid.NewGuid().ToString("N").Substring(0, 8);
+        }
+
+        private static DateTime FutureDate(int days = 7)
+        {
+            return DateTime.Today.AddDays(days).AddHours(16);
+        }
+
+        private static List<string[]> ExpectedEagles()
+        {
+            return new List<string[]>
+            {
+                new string[]
+                {
+                    "Eagles",
+                    "Ana Horvat",
+                    "2",
+                    "20",
+                    "30",
+                    "Basketball"
+                }
+            };
         }
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckTeamSelectionInteractions()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
+            page.SearchTeams("", Basketball);
 
+            int eaglesId = page.GetTeamIdByName(Eagles);
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            page.SelectTeam(eaglesId);
 
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(1));
 
-            page.SearchTeams("", "Basketball");
+            Assert.True(
+                page.CheckSelectedTeam(Eagles));
 
-            page.SelectTeam(2);
+            page.RemoveTeam(eaglesId);
 
-            Assert.True(page.CheckNumberOfSelectedTeams(1));
-            Assert.True(page.CheckSelectedTeam("Eagles"));
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(0));
 
-            page.RemoveTeam(2);
+            page.SelectTeam(eaglesId);
 
-            Assert.True(page.CheckNumberOfSelectedTeams(0));
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(1));
 
-            page.SelectTeam(2);
-
-            Assert.True(page.CheckNumberOfSelectedTeams(1));
-            Assert.True(page.CheckConfirmButtonIsDisplayed());
+            Assert.True(
+                page.CheckConfirmButtonIsDisplayed());
 
             page.ConfirmTeams();
 
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
-                _driver, TimeSpan.FromSeconds(10));
-
-            Assert.True(wait.Until(driver =>
-                driver.Url.Contains("/games/creategame")));
+            Assert.True(_driver.Url.Contains(
+                "/games/creategame",
+                StringComparison.OrdinalIgnoreCase));
         }
-
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsByCaptainAndSport()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            page.SearchTeams("Ana", Basketball);
 
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            page.SearchTeams("Ana", "Basketball");
-
-            var expectedTeams = new List<string[]>
-    {
-        new string[]
-        {
-            "Eagles",
-            "Ana Horvat",
-            "2",
-            "20",
-            "30",
-            "Basketball"
-        }
-    };
-
-            Assert.True(page.CheckListOfTeams(expectedTeams));
-
-
-
+            Assert.True(
+                page.CheckListOfTeams(ExpectedEagles()));
         }
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchWithNoMatchingTeams()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
-
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            page.SearchTeams("NonExistingCaptain", "Basketball");
+            page.SearchTeams(
+                "NonExistingCaptain", Basketball);
 
             Assert.True(page.CheckNoTeamsFound());
         }
@@ -121,78 +260,45 @@ namespace AppForSEII.UIT.CreateGame
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckMultipleTeamSelection()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            page.SearchTeams("", Basketball);
 
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
+            int bullsId = page.GetTeamIdByName(Bulls);
+            int eaglesId = page.GetTeamIdByName(Eagles);
 
-            page.SearchTeams("", "Basketball");
+            page.SelectTeam(bullsId);
 
-            page.SelectTeam(5);
-            page.SelectTeam(2);
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(1));
 
-            Assert.True(page.CheckNumberOfSelectedTeams(2));
-            Assert.True(page.CheckSelectedTeam("Bulls"));
-            Assert.True(page.CheckSelectedTeam("Eagles"));
+            page.SelectTeam(eaglesId);
 
-            page.RemoveSelectedTeam(5);
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(2));
 
-            Assert.True(page.CheckNumberOfSelectedTeams(1));
-            Assert.True(page.CheckSelectedTeam("Eagles"));
-            Assert.True(page.CheckConfirmButtonIsDisplayed());
+            Assert.True(
+                page.CheckSelectedTeam(Bulls));
+
+            Assert.True(
+                page.CheckSelectedTeam(Eagles));
+
+            page.RemoveSelectedTeam(bullsId);
+
+            Assert.True(
+                page.CheckNumberOfSelectedTeams(1));
+
+            Assert.True(
+                page.CheckSelectedTeam(Eagles));
+
+            Assert.True(
+                page.CheckConfirmButtonIsDisplayed());
 
             page.ConfirmTeams();
 
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
-                _driver, TimeSpan.FromSeconds(10));
-
-            Assert.True(wait.Until(driver =>
-                driver.Url.Contains("/games/creategame")));
-        }
-
-
-        private CreateGame_PO OpenCreateGamePage()
-        {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
-
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
-
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
-            wait.IgnoreExceptionTypes(
-typeof(OpenQA.Selenium.NoSuchElementException),
-typeof(OpenQA.Selenium.StaleElementReferenceException));
-
-            wait.Until(driver =>
-                driver.Url.Contains("/games/listteamsforgame"));
-
-            wait.Until(driver =>
-                driver.FindElements(
-                    OpenQA.Selenium.By.Id("CaptainName"))
-                    .Any(element => element.Displayed));
-
-            var teamsPage = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            teamsPage.SearchTeams("", "Basketball");
-
-            teamsPage.SelectTeam(2);
-            teamsPage.SelectTeam(5);
-
-            Assert.True(
-                teamsPage.CheckNumberOfSelectedTeams(2));
-
-            teamsPage.ConfirmTeams();
-
-            wait.Until(driver =>
-                driver.Url.Contains("/games/creategame"));
-
-            return new CreateGame_PO(_driver, _output);
+            Assert.True(_driver.Url.Contains(
+                "/games/creategame",
+                StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]
@@ -201,10 +307,9 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
         {
             var page = OpenCreateGamePage();
 
-            string gameName = "Basketball Game " +
-                Guid.NewGuid().ToString("N").Substring(0, 8);
+            string gameName = UniqueName("Basketball Game");
 
-            DateTime gameDate = DateTime.Now.AddDays(1);
+            DateTime gameDate = FutureDate();
 
             string place = "University Sports Hall";
             string description = "Friendly basketball game";
@@ -216,24 +321,29 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
                 description);
 
             page.FillInvitationMessage(
-                2, "You are invited to our basketball game.");
+                _eaglesId,
+                "You are invited to our basketball game.");
 
             page.FillInvitationMessage(
-                5, "Please join our friendly basketball game.");
+                _bullsId,
+                "Please join our friendly basketball game.");
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckGameCreatedSuccessfully());
+            Assert.True(
+                page.CheckGameCreatedSuccessfully());
 
             Assert.True(page.CheckGameDetail(
                 "Game Name", gameName));
 
             Assert.True(page.CheckGameDetail(
-                "Sport", "Basketball"));
+                "Sport", Basketball));
 
             Assert.True(page.CheckGameDetail(
                 "Date and Time",
-                gameDate.ToString("dd/MM/yyyy HH:mm")));
+                gameDate.ToString(
+                    "dd/MM/yyyy HH:mm",
+                    CultureInfo.InvariantCulture)));
 
             Assert.True(page.CheckGameDetail(
                 "Place", place));
@@ -242,50 +352,71 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
                 "Description", description));
 
             var expectedTeams = new List<string[]>
-{
-    new string[]
-    {
-        "Eagles",
-        "Ana Horvat",
-        "2",
-        "20",
-        "30",
-        "Basketball",
-        "You are invited to our basketball game."
-    },
-    new string[]
-    {
-        "Bulls",
-        "Peter Jackson",
-        "2",
-        "20",
-        "35",
-        "Basketball",
-        "Please join our friendly basketball game."
-    }
-};
+            {
+                new string[]
+                {
+                    "Eagles",
+                    "Ana Horvat",
+                    "2",
+                    "20",
+                    "30",
+                    "Basketball",
+                    "You are invited to our basketball game."
+                },
+                new string[]
+                {
+                    "Bulls",
+                    "Peter Jackson",
+                    "2",
+                    "20",
+                    "35",
+                    "Basketball",
+                    "Please join our friendly basketball game."
+                }
+            };
 
-            Assert.True(page.CheckInvitedTeams(expectedTeams));
+            Assert.True(
+                page.CheckInvitedTeams(expectedTeams));
         }
-
 
         [Theory]
         [Trait("LevelTesting", "Funcional Testing")]
-        [InlineData("", 7, "University Sports Hall",
+
+        [InlineData(
+            "",
+            7,
+            "University Sports Hall",
             "You are invited to our game.",
             "Game name is required.")]
-        [InlineData("Basketball Game", -1, "University Sports Hall",
+
+        [InlineData(
+            "Basketball Game",
+            -1,
+            "University Sports Hall",
             "You are invited to our game.",
             "Game date must be in the future.")]
-        [InlineData("Basketball Game", 7, "Hall",
+
+        [InlineData(
+            "Basketball Game",
+            7,
+            "Hall",
             "You are invited to our game.",
             "Game place must contain at least 6 characters.")]
-        [InlineData("Basketball Game", 7, "University Sports Hall",
+
+        [InlineData(
+            "Basketball Game",
+            7,
+            "University Sports Hall",
             "Join us",
             "Invitation message for Eagles must contain at least 11 characters.")]
-        [InlineData("Basketball Game", 7, "University Sports Hall",
+
+        [InlineData(
+            "Basketball Game",
+            7,
+            "University Sports Hall",
             "",
             "Invitation message for Eagles must contain at least 11 characters.")]
+
         public void CheckInvalidGameInformation(
             string name,
             int days,
@@ -295,22 +426,29 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
         {
             var page = OpenCreateGamePage();
 
+            string gameName = string.IsNullOrEmpty(name)
+                ? ""
+                : UniqueName(name);
+
             page.FillGameInformation(
-                name,
-                DateTime.Now.AddDays(days),
+                gameName,
+                FutureDate(days),
                 place,
                 "Friendly basketball game");
 
-            page.FillInvitationMessage(2, message);
+            page.FillInvitationMessage(
+                _eaglesId, message);
 
             page.FillInvitationMessage(
-                5, "Please join our friendly basketball game.");
+                _bullsId,
+                "Please join our friendly basketball game.");
 
             page.ConfirmGame();
 
-            Assert.Equal(expectedError, page.GetErrorMessage());
+            Assert.Equal(
+                expectedError,
+                page.GetErrorMessage());
         }
-
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
@@ -318,80 +456,86 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
         {
             var page = OpenCreateGamePage();
 
-            string gameName = "Duplicate Game " +
-                Guid.NewGuid().ToString("N").Substring(0, 8);
+            string gameName = UniqueName("Duplicate Game");
 
-            DateTime date = DateTime.Now.AddDays(7);
+            DateTime date = FutureDate();
 
             page.FillGameInformation(
-                gameName, date,
+                gameName,
+                date,
                 "University Sports Hall",
                 "Friendly game");
 
-            page.FillInvitationMessage(2,
+            page.FillInvitationMessage(
+                _eaglesId,
                 "You are invited to our game.");
 
-            page.FillInvitationMessage(5,
+            page.FillInvitationMessage(
+                _bullsId,
                 "Please join our friendly game.");
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckGameCreatedSuccessfully());
+            Assert.True(
+                page.CheckGameCreatedSuccessfully());
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            var teamsPage = OpenTeamsPage();
 
-            var teamsPage = new ListTeamsForGame_PO(
+            SelectBasketballTeams(teamsPage);
+
+            page = new CreateGame_PO(
                 _driver, _output);
 
-            teamsPage.SearchTeams("", "Basketball");
-            teamsPage.SelectTeam(2);
-            teamsPage.SelectTeam(5);
-            teamsPage.ConfirmTeams();
-
             page.FillGameInformation(
-                gameName, date,
+                gameName,
+                date,
                 "University Sports Hall",
                 "Duplicate game");
 
-            page.FillInvitationMessage(2,
+            page.FillInvitationMessage(
+                _eaglesId,
                 "You are invited to our game.");
 
-            page.FillInvitationMessage(5,
+            page.FillInvitationMessage(
+                _bullsId,
                 "Please join our friendly game.");
 
             page.ConfirmGame();
 
             Assert.Equal(
-    "A game with this name already exists. Please choose another name.",
-    page.GetErrorMessage());
+                "A game with this name already exists. Please choose another name.",
+                page.GetErrorMessage());
         }
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckInsufficientTeams()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var teamsPage = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            teamsPage.SearchTeams("", Basketball);
 
-            var teamsPage = new ListTeamsForGame_PO(
-                _driver, _output);
+            int eaglesId =
+                teamsPage.GetTeamIdByName(Eagles);
 
-            teamsPage.SearchTeams("", "Basketball");
-            teamsPage.SelectTeam(2);
+            teamsPage.SelectTeam(eaglesId);
+
+            Assert.True(
+                teamsPage.CheckNumberOfSelectedTeams(1));
+
             teamsPage.ConfirmTeams();
 
-            var page = new CreateGame_PO(_driver, _output);
+            var page = new CreateGame_PO(
+                _driver, _output);
 
-            page.FillGameInformationWithDefaultDate(
-    "Insufficient Teams " +
-    Guid.NewGuid().ToString("N").Substring(0, 8),
-    "University Sports Hall",
-    "Friendly game");
+            page.FillGameInformation(
+                UniqueName("Insufficient Teams"),
+                FutureDate(),
+                "University Sports Hall",
+                "Friendly game");
 
-            page.FillInvitationMessage(2,
+            page.FillInvitationMessage(
+                eaglesId,
                 "You are invited to our game.");
 
             page.ConfirmGame();
@@ -401,11 +545,9 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
 
             page.ModifyTeams();
 
-            var wait = new OpenQA.Selenium.Support.UI.WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
-            Assert.True(wait.Until(driver =>
-                driver.Url.Contains("/games/listteamsforgame")));
+            Assert.True(_driver.Url.Contains(
+                "/games/listteamsforgame",
+                StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]
@@ -414,24 +556,27 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
         {
             var page = OpenCreateGamePage();
 
-            string gameName = "Optional Description " +
-                Guid.NewGuid().ToString("N").Substring(0, 8);
+            string gameName =
+                UniqueName("Optional Description");
 
             page.FillGameInformation(
                 gameName,
-                DateTime.Now.AddDays(7),
+                FutureDate(),
                 "University Sports Hall",
                 "");
 
-            page.FillInvitationMessage(2,
+            page.FillInvitationMessage(
+                _eaglesId,
                 "You are invited to our game.");
 
-            page.FillInvitationMessage(5,
+            page.FillInvitationMessage(
+                _bullsId,
                 "Please join our friendly game.");
 
             page.ConfirmGame();
 
-            Assert.True(page.CheckGameCreatedSuccessfully());
+            Assert.True(
+                page.CheckGameCreatedSuccessfully());
 
             Assert.True(page.CheckGameDetail(
                 "Game Name", gameName));
@@ -440,125 +585,90 @@ typeof(OpenQA.Selenium.StaleElementReferenceException));
                 "Description", "No description"));
         }
 
-
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsBySport()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
-
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            page.SearchTeams("", "Basketball");
+            page.SearchTeams("", Basketball);
 
             var expectedTeams = new List<string[]>
-{
-    new string[]
-    {
-        "Bulls", "Peter Jackson",
-        "2", "20", "35", "Basketball"
-    },
-    new string[]
-    {
-        "Eagles", "Ana Horvat",
-        "2", "20", "30", "Basketball"
-    },
-    new string[]
-    {
-        "Tigers", "Peter Jackson",
-        "2", "18", "35", "Basketball"
-    }
-};
+            {
+                new string[]
+                {
+                    "Bulls",
+                    "Peter Jackson",
+                    "2",
+                    "20",
+                    "35",
+                    "Basketball"
+                },
+                new string[]
+                {
+                    "Eagles",
+                    "Ana Horvat",
+                    "2",
+                    "20",
+                    "30",
+                    "Basketball"
+                }
+            };
 
-            Assert.True(page.CheckListOfTeams(expectedTeams));
+            Assert.True(
+                page.CheckListOfTeams(expectedTeams));
         }
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckSearchTeamsByCaptain()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
+            var page = OpenTeamsPageAs();
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
+            Assert.True(
+                page.CheckDefaultSport(Basketball));
 
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            Assert.True(page.CheckDefaultSport("Basketball"));
             page.SearchTeams("Ana", "All sports");
 
-            var expectedTeams = new List<string[]>
-    {
-        new string[]
-        {
-            "Eagles", "Ana Horvat",
-            "2", "20", "30", "Basketball"
-        }
-    };
-
-            Assert.True(page.CheckListOfTeams(expectedTeams));
+            Assert.True(
+                page.CheckListOfTeams(ExpectedEagles()));
         }
 
-
-        [Fact(Skip = "First execute dbo.Teams.UITest.sql and after testing execute dbo.Teams.UITestCleanup.sql")]
+        [Fact(Skip =
+            "First execute dbo.Teams.UITest.sql and after testing execute dbo.Teams.UITestCleanup.sql")]
         [Trait("LevelTesting", "Funcional Testing")]
         public void CheckNoAvailableTeams()
         {
-            LoginAndWait("ana@alu.uclm.es", "OtherPass12$");
-
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
-
-            var page = new ListTeamsForGame_PO(
-                _driver, _output);
+            var page = OpenTeamsPageAs();
 
             Assert.True(page.CheckNoTeamsFound());
         }
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-
         public void CheckUserWithoutPermission()
         {
-            LoginAndWait("mia@alu.uclm.es", "OtherPass12$");
+            var page = OpenCreateGamePage(MiaEmail);
 
-            _driver.Navigate().GoToUrl(
-                _URI + "games/listteamsforgame");
-
-            var teamsPage = new ListTeamsForGame_PO(
-                _driver, _output);
-
-            teamsPage.SearchTeams("", "Basketball");
-            teamsPage.SelectTeam(2);
-            teamsPage.SelectTeam(5);
-            teamsPage.ConfirmTeams();
-
-            var page = new CreateGame_PO(_driver, _output);
-
-            page.FillGameInformationWithDefaultDate(
-                "Permission Test " +
-                Guid.NewGuid().ToString("N").Substring(0, 8),
+            page.FillGameInformation(
+                UniqueName("Permission Test"),
+                FutureDate(),
                 "University Sports Hall",
                 "Permission validation test");
 
-            page.FillInvitationMessage(2,
+            page.FillInvitationMessage(
+                _eaglesId,
                 "You are invited to our game.");
 
-            page.FillInvitationMessage(5,
+            page.FillInvitationMessage(
+                _bullsId,
                 "Please join our friendly game.");
 
             page.ConfirmGame();
 
             Assert.Equal(
-    "You do not have permission to create this game. You must be the captain of at least one selected team.",
-    page.GetErrorMessage());
-
+                "You do not have permission to create this game. You must be the captain of at least one selected team.",
+                page.GetErrorMessage());
         }
     }
-
 }

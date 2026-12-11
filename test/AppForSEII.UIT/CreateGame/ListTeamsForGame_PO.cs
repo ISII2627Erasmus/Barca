@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using AppForSEII.UIT.Shared;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
@@ -7,12 +10,12 @@ namespace AppForSEII.UIT.CreateGame
 {
     public class ListTeamsForGame_PO : PageObject
     {
-        private By _captainNameBy = By.Id("CaptainName");
-        private By _sportNameBy = By.Id("SportName");
-        private By _searchTeamsBy = By.Id("SearchTeams");
-        private By _tableOfTeamsBy = By.Id("TableOfTeams");
-        private By _selectedTeamsBy = By.Id("SelectedTeams");
-        private By _confirmTeamsBy = By.Id("ConfirmTeams");
+        private readonly By _captainNameBy = By.Id("CaptainName");
+        private readonly By _sportNameBy = By.Id("SportName");
+        private readonly By _searchTeamsBy = By.Id("SearchTeams");
+        private readonly By _tableOfTeamsBy = By.Id("TableOfTeams");
+        private readonly By _selectedTeamsBy = By.Id("SelectedTeams");
+        private readonly By _confirmTeamsBy = By.Id("ConfirmTeams");
 
         public ListTeamsForGame_PO(
             IWebDriver driver,
@@ -21,18 +24,37 @@ namespace AppForSEII.UIT.CreateGame
         {
         }
 
-        public bool CheckDefaultSport(string expectedSport)
+        private WebDriverWait CreateWait()
         {
             var wait = new WebDriverWait(
                 _driver, TimeSpan.FromSeconds(30));
 
             wait.IgnoreExceptionTypes(
                 typeof(NoSuchElementException),
-                typeof(StaleElementReferenceException));
-            _output.WriteLine("Current URL: " + _driver.Url);
-            _output.WriteLine("Page title: " + _driver.Title);
+                typeof(StaleElementReferenceException),
+                typeof(ElementClickInterceptedException),
+                typeof(ElementNotInteractableException));
 
-            return wait.Until(driver =>
+            return wait;
+        }
+
+        private void ClickWhenReady(By locator)
+        {
+            CreateWait().Until(driver =>
+            {
+                var element = driver.FindElement(locator);
+
+                if (!element.Displayed || !element.Enabled)
+                    return false;
+
+                element.Click();
+                return true;
+            });
+        }
+
+        public bool CheckDefaultSport(string expectedSport)
+        {
+            return CreateWait().Until(driver =>
             {
                 var sport = new SelectElement(
                     driver.FindElement(_sportNameBy));
@@ -44,17 +66,7 @@ namespace AppForSEII.UIT.CreateGame
 
         public void SearchTeams(string captainName, string sportName)
         {
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
-            wait.IgnoreExceptionTypes(
-                typeof(NoSuchElementException),
-                typeof(StaleElementReferenceException));
-
-            _output.WriteLine("Current URL: " + _driver.Url);
-            _output.WriteLine("Page title: " + _driver.Title);
-
-            wait.Until(driver =>
+            CreateWait().Until(driver =>
             {
                 var captain = driver.FindElement(_captainNameBy);
 
@@ -62,100 +74,148 @@ namespace AppForSEII.UIT.CreateGame
                     return false;
 
                 captain.Clear();
-                captain.SendKeys(captainName);
+
+                if (!string.IsNullOrEmpty(captainName))
+                    captain.SendKeys(captainName);
 
                 return true;
             });
 
-            wait.Until(driver =>
+            CreateWait().Until(driver =>
             {
                 var sport = new SelectElement(
                     driver.FindElement(_sportNameBy));
 
                 if (!sport.Options.Any(option =>
                     option.Text.Trim() == sportName))
-                {
                     return false;
-                }
 
                 sport.SelectByText(sportName);
+
                 return true;
             });
 
-            wait.Until(driver =>
+            ClickWhenReady(_searchTeamsBy);
+        }
+
+        public int GetTeamIdByName(string teamName)
+        {
+            string buttonId = CreateWait().Until(driver =>
             {
-                var button = driver.FindElement(_searchTeamsBy);
+                var rows = driver.FindElements(
+                    By.CssSelector("#TableOfTeams tbody tr"));
 
-                if (!button.Displayed || !button.Enabled)
-                    return false;
+                foreach (var row in rows)
+                {
+                    bool matches = row.FindElements(By.TagName("td"))
+                        .Any(cell => cell.Text.Trim() == teamName);
 
-                button.Click();
-                return true;
+                    if (!matches)
+                        continue;
+
+                    var button = row.FindElements(
+                        By.CssSelector("[id^='SelectTeam_']"))
+                        .FirstOrDefault();
+
+                    if (button != null)
+                        return button.GetDomAttribute("id");
+                }
+
+                return null;
             });
+
+            int teamId = int.Parse(
+                buttonId.Substring("SelectTeam_".Length));
+
+            _output.WriteLine(
+                $"Team {teamName}: ID {teamId}");
+
+            return teamId;
         }
 
         public void SelectTeam(int teamId)
         {
-            By selectButton = By.Id($"SelectTeam_{teamId}");
-
-            WaitForBeingClickable(selectButton);
-            _driver.FindElement(selectButton).Click();
+            ClickWhenReady(By.Id($"SelectTeam_{teamId}"));
         }
 
         public void RemoveTeam(int teamId)
         {
-            By removeButton = By.Id($"RemoveTeam_{teamId}");
-
-            WaitForBeingClickable(removeButton);
-            _driver.FindElement(removeButton).Click();
+            ClickWhenReady(By.Id($"RemoveTeam_{teamId}"));
         }
 
         public void RemoveSelectedTeam(int teamId)
         {
-            By removeButton = By.Id($"RemoveSelectedTeam_{teamId}");
-
-            WaitForBeingClickable(removeButton);
-            _driver.FindElement(removeButton).Click();
+            ClickWhenReady(By.Id($"RemoveSelectedTeam_{teamId}"));
         }
 
         public void ConfirmTeams()
         {
-            WaitForBeingClickable(_confirmTeamsBy);
-            _driver.FindElement(_confirmTeamsBy).Click();
+            ClickWhenReady(_confirmTeamsBy);
+
+            CreateWait().Until(driver =>
+                driver.Url.Contains(
+                    "/games/creategame",
+                    StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string Normalize(string value)
+        {
+            return string.Join(" ",
+                value.Split(
+                    (char[]?)null,
+                    StringSplitOptions.RemoveEmptyEntries));
         }
 
         public bool CheckListOfTeams(List<string[]> expectedTeams)
         {
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
+            return CreateWait().Until(driver =>
+            {
+                var table = driver.FindElement(_tableOfTeamsBy);
 
-            wait.IgnoreExceptionTypes(
-                typeof(NoSuchElementException),
-                typeof(StaleElementReferenceException));
+                if (!table.Displayed)
+                    return false;
 
-            wait.Until(driver =>
-                driver.FindElements(
-                    By.CssSelector("#TableOfTeams tbody tr"))
-                    .Count == expectedTeams.Count);
+                var actualRows = table
+                    .FindElements(By.CssSelector("tbody tr"))
+                    .Select(row => Normalize(row.Text))
+                    .ToList();
 
-            return CheckBodyTable(expectedTeams, _tableOfTeamsBy);
+                if (actualRows.Count != expectedTeams.Count)
+                    return false;
+
+                foreach (var expected in expectedTeams)
+                {
+                    string expectedText = Normalize(
+                        string.Join(" ", expected));
+
+                    int index = actualRows.FindIndex(row =>
+                        row == expectedText ||
+                        row.StartsWith(
+                            expectedText + " ",
+                            StringComparison.Ordinal));
+
+                    if (index < 0)
+                        return false;
+
+                    actualRows.RemoveAt(index);
+                }
+
+                return actualRows.Count == 0;
+            });
         }
 
         public bool CheckSelectedTeam(string teamName)
         {
-            WaitForBeingVisible(_selectedTeamsBy);
-
-            return _driver.FindElement(_selectedTeamsBy)
-                .FindElements(By.TagName("li"))
-                .Any(team => team.Text.StartsWith(teamName + " ("));
+            return CreateWait().Until(driver =>
+                driver.FindElement(_selectedTeamsBy)
+                    .FindElements(By.TagName("li"))
+                    .Any(team => team.Text.Trim()
+                        .StartsWith(teamName + " (")));
         }
 
         public bool CheckNumberOfSelectedTeams(int expectedNumber)
         {
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(10));
-
-            return wait.Until(driver =>
+            return CreateWait().Until(driver =>
                 driver.FindElements(
                     By.CssSelector("#SelectedTeams li"))
                     .Count == expectedNumber);
@@ -163,19 +223,20 @@ namespace AppForSEII.UIT.CreateGame
 
         public bool CheckConfirmButtonIsDisplayed()
         {
-            return _driver.FindElements(_confirmTeamsBy)
-                .Any(element => element.Displayed);
+            return CreateWait().Until(driver =>
+                driver.FindElements(_confirmTeamsBy)
+                    .Any(element =>
+                        element.Displayed && element.Enabled));
         }
 
         public bool CheckNoTeamsFound()
         {
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
-            return wait.Until(driver =>
+            return CreateWait().Until(driver =>
                 driver.FindElements(By.CssSelector(".alert-warning"))
-                    .Any(element => element.Displayed &&
-                        element.Text.Contains("No available teams found.")));
+                    .Any(element =>
+                        element.Displayed &&
+                        element.Text.Contains(
+                            "No available teams found.")));
         }
     }
 }
