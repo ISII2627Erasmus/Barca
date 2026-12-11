@@ -77,7 +77,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         _createPurchase.SubmitPurchase();
         bool checkoutMatches = _createPurchase.CheckCheckoutSummary(itemName, recommendedAge, gender,
             size, brand, sport, price, total);
-        _createPurchase.PressOkModalDialog();
+        _createPurchase.ConfirmPurchase();
 
         //Assert
         bool receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems);
@@ -160,7 +160,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         _createPurchase.SetFieldValue(field, validValue);
         _createPurchase.SubmitPurchase();
         // From Page Object we have a method to press OK in modal dialog, we use it to confirm the purchase
-        _createPurchase.PressOkModalDialog();
+        _createPurchase.ConfirmPurchase();
 
         //Assert
         var receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, "Test purchase", false, "79.99 €", purchaseItems);
@@ -199,7 +199,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         // After the case, restore stock with dbo.Items.QuantityAvailableForPurchase100.sql.
 
         _createPurchase.SubmitPurchase();
-        _createPurchase.PressOkModalDialog();
+        _createPurchase.ConfirmPurchase();
 
         //Assert
         Assert.Equal(($"There is not enough stock for {itemName}.", true),

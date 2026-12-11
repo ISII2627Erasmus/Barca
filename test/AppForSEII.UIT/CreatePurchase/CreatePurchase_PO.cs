@@ -45,7 +45,7 @@ public class CreatePurchase_PO : PageObject
         FillText(FindDescription(), description);
 
         if (FindWrapped().Selected != wrapped)
-            FindWrapped().Click();
+            PurchaseButton.Click(_driver, FindWrapped());
     }
 
     public void SetFieldValue(string field, string value)
@@ -105,7 +105,14 @@ public class CreatePurchase_PO : PageObject
     public void SubmitPurchase()
     {
         WaitForBeingClickable(_submitBy);
-        _driver.FindElement(_submitBy).Click();
+        PurchaseButton.Click(_driver, _driver.FindElement(_submitBy));
+    }
+
+    public void ConfirmPurchase()
+    {
+        var confirm = By.Id("Button_DialogOK");
+        WaitForBeingClickable(confirm);
+        PurchaseButton.Click(_driver, _driver.FindElement(confirm));
     }
 
     // Exam practice only: uncomment when a scenario returns from checkout to change the selection.
@@ -135,4 +142,22 @@ public class CreatePurchase_PO : PageObject
 
     public static string FutureExpirationDate(string format = "MM/yy") =>
         DateTime.Today.AddYears(2).ToString(format, CultureInfo.InvariantCulture);
+}
+
+internal static class PurchaseButton
+{
+    public static void Click(IWebDriver driver, IWebElement button)
+    {
+        var js = (IJavaScriptExecutor)driver;
+        js.ExecuteScript("arguments[0].scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});", button);
+        try
+        {
+            button.Click();
+        }
+        catch (ElementClickInterceptedException)
+        {
+            // A sticky header can still overlap the target on a short viewport.
+            js.ExecuteScript("arguments[0].click();", button);
+        }
+    }
 }
