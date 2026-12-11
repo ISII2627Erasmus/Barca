@@ -109,8 +109,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.True(_select.NextIsEnabled());
         }
 
-        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
-        // [Fact]
+        // [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_DTL_01_DetailsShowTheGroup()
         {
@@ -207,6 +207,7 @@ namespace AppForSEII.UIT.RefereeGroups
                 "This sport requires at least 2 referees."));
 
             _createRefereeGroup.PressModifyReferees();
+            _select.WaitForGameCard("Basketball Tournament");
             Assert.True(_select.RefereeIsSelected("seed-referee-5"));
             Assert.True(_select.NextIsEnabled());
         }

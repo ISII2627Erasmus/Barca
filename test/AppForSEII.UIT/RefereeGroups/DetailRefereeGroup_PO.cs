@@ -26,6 +26,7 @@ namespace AppForSEII.UIT.RefereeGroups
         public bool CheckRefereeGroup(string name, string game, string sport, string place)
         {
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.Until(d => d.Url.Contains("refereegroups/detailrefereegroup"));
             wait.Until(d =>
             {
                 try

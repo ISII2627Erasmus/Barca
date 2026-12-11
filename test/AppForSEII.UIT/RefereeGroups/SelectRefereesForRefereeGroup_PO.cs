@@ -73,8 +73,12 @@ namespace AppForSEII.UIT.RefereeGroups
         public string RefereeResultsText() =>
             _driver.FindElement(_refereesBy).Text;
 
-        public string RefereeCardText(string refereeId) =>
-            _driver.FindElement(By.Id($"referee_{refereeId}")).Text;
+        public string RefereeCardText(string refereeId)
+        {
+            var refereeBy = By.Id($"referee_{refereeId}");
+            WaitForBeingVisible(refereeBy);
+            return _driver.FindElement(refereeBy).Text;
+        }
 
         public IReadOnlyList<string> GameCards() =>
             _driver.FindElements(By.Id("TableOfGames"))
@@ -117,6 +121,12 @@ namespace AppForSEII.UIT.RefereeGroups
         }
 
         public bool NextIsEnabled() => _driver.FindElement(_nextBy).Enabled;
+
+        public void WaitForGameCard(string gameName)
+        {
+            var gameTestId = new string(gameName.Where(char.IsLetterOrDigit).ToArray());
+            WaitForBeingVisible(By.Id($"selectGame_{gameTestId}"));
+        }
 
         public bool RefereeIsSelected(string refereeId) =>
             _driver.FindElements(By.Id($"removeReferee_{refereeId}")).Count == 1;
