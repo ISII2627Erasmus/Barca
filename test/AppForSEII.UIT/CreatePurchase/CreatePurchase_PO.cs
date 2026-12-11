@@ -8,32 +8,22 @@ namespace AppForSEII.UIT.PurchaseItems;
 public class CreatePurchase_PO : PageObject
 {
     private readonly By _streetBy = By.Id("street");
-    private readonly By _cityBy = By.Id("city");
-    private readonly By _provinceBy = By.Id("province");
-    private readonly By _creditCardBy = By.Id("creditCardNumber");
-    private readonly By _ccvBy = By.Id("ccv");
-    private readonly By _expirationDateBy = By.Id("expirationDate");
-    private readonly By _descriptionBy = By.Id("purchaseDescription");
-    private readonly By _wrappedBy = By.Id("wrapped");
     private readonly By _submitBy = By.Id("createPurchase");
     private readonly By _validationErrorBy = By.Id("ValidationError");
-    private readonly By _purchaseErrorBy = By.Id("purchaseErrors");
     private readonly By _dialogBy = By.Id("DialogOKSaveDelete");
 
     private IWebElement FindStreet() => _driver.FindElement(_streetBy);
-    private IWebElement FindCity() => _driver.FindElement(_cityBy);
-    private IWebElement FindProvince() => _driver.FindElement(_provinceBy);
-    private IWebElement FindCreditCard() => _driver.FindElement(_creditCardBy);
-    private IWebElement FindCcv() => _driver.FindElement(_ccvBy);
-    private IWebElement FindExpirationDate() => _driver.FindElement(_expirationDateBy);
-    private IWebElement FindDescription() => _driver.FindElement(_descriptionBy);
-    private IWebElement FindWrapped() => _driver.FindElement(_wrappedBy);
+    private IWebElement FindCity() => _driver.FindElement(By.Id("city"));
+    private IWebElement FindProvince() => _driver.FindElement(By.Id("province"));
+    private IWebElement FindCreditCard() => _driver.FindElement(By.Id("creditCardNumber"));
+    private IWebElement FindCcv() => _driver.FindElement(By.Id("ccv"));
+    private IWebElement FindExpirationDate() => _driver.FindElement(By.Id("expirationDate"));
+    private IWebElement FindDescription() => _driver.FindElement(By.Id("purchaseDescription"));
+    private IWebElement FindWrapped() => _driver.FindElement(By.Id("wrapped"));
 
     public CreatePurchase_PO(IWebDriver driver, ITestOutputHelper output) : base(driver, output)
     {
     }
-
-    public void WaitForPage() => WaitForBeingVisible(_streetBy);
 
     public void FillInPurchaseInfo(
         string street,
@@ -62,40 +52,37 @@ public class CreatePurchase_PO : PageObject
     {
         if (field == "quantity")
         {
-            FillInQuantity(value);
+            var item = _driver.FindElement(By.ClassName("purchase-item"));
+            FillText(item.FindElement(By.TagName("input")), value);
             return;
         }
-
-        var fieldBy = field switch
-        {
-            "street" => _streetBy,
-            "city" => _cityBy,
-            "province" => _provinceBy,
-            "creditCardNumber" => _creditCardBy,
-            "ccv" => _ccvBy,
-            "expirationDate" => _expirationDateBy,
-            _ => throw new ArgumentException($"Unknown purchase field: {field}", nameof(field))
-        };
 
         if (field == "expirationDate" && value == "future")
             value = FutureExpirationDate();
         else if (field == "expirationDate" && value == "future-long")
             value = FutureExpirationDate("MM/yyyy");
 
-        FillText(_driver.FindElement(fieldBy), value);
+        FillText(_driver.FindElement(By.Id(field)), value);
     }
 
+// In checkout page setting quantity of an item
     public void SetQuantity(string itemName, int quantity)
     {
+        WaitForBeingVisible(_streetBy);
         var itemCard = FindItemCard(itemName);
-        var quantityInput = itemCard.FindElement(By.CssSelector("input[type='number']"));
-        quantityInput.Clear();
-        quantityInput.SendKeys(quantity.ToString(CultureInfo.InvariantCulture));
-        quantityInput.SendKeys(Keys.Tab);
+        FillText(itemCard.FindElement(By.TagName("input")),
+            quantity.ToString(CultureInfo.InvariantCulture));
     }
 
-    public bool CheckFormItemDetails(
+    public (string Message, bool ItemMatches) GetStockErrorSummary(
         string itemName, string recommendedAge, string gender,
+        string size, string brand, string sport, string price)
+    {
+        string message = GetErrorMessage();
+        return (message, CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price));
+    }
+
+    private bool CheckFormItemDetails(string itemName, string recommendedAge, string gender,
         string size, string brand, string sport, string price)
     {
         string details = FindItemCard(itemName).Text;
@@ -107,11 +94,12 @@ public class CreatePurchase_PO : PageObject
             && details.Contains($"Unit price: {price}");
     }
 
-    public bool CheckFormTotal(string total)
+    public bool CheckCheckoutSummary(string itemName, string recommendedAge, string gender,
+        string size, string brand, string sport, string price, string total)
     {
-        var totalBy = By.Id("purchaseTotal");
-        return new WebDriverWait(_driver, TimeSpan.FromSeconds(10)).Until(
-            _ => _driver.FindElement(totalBy).Text.Contains(total));
+        return CheckModalBodyText(total, _dialogBy)
+            && CheckFormItemDetails(itemName, recommendedAge, gender, size, brand, sport, price)
+            && _driver.FindElement(By.Id("purchaseTotal")).Text == $"Total: {total}";
     }
 
     public void SubmitPurchase()
@@ -120,46 +108,18 @@ public class CreatePurchase_PO : PageObject
         _driver.FindElement(_submitBy).Click();
     }
 
-    public string ReturnValidationError()
+    // Exam practice only: uncomment when a scenario returns from checkout to change the selection.
+    // public void PressModifyItems()
+    // {
+    //     var modifyButton = By.Id("backToPurchaseItems");
+    //     WaitForBeingClickable(modifyButton);
+    //     _driver.FindElement(modifyButton).Click();
+    // }
+
+    public string GetErrorMessage()
     {
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
-        wait.Until(_ => !string.IsNullOrWhiteSpace(ReadValidationError()));
-        return ReadValidationError();
-    }
-
-    public bool IsConfirmationDialogDisplayed() =>
-        _driver.FindElements(_dialogBy).Any(element => element.Displayed);
-
-    public void WaitForConfirmationDialog() => WaitForBeingVisible(_dialogBy);
-
-    public bool ConfirmationMessageContains(string expectedText) =>
-        CheckModalBodyText(expectedText, _dialogBy);
-
-    public void ConfirmPurchase()
-    {
-        WaitForBeingClickable(By.Id("Button_DialogOK"));
-        _driver.FindElement(By.Id("Button_DialogOK")).Click();
-    }
-
-    public void CancelConfirmation()
-    {
-        WaitForBeingClickable(By.Id("Button_DialogCancel"));
-        _driver.FindElement(By.Id("Button_DialogCancel")).Click();
-    }
-
-    public void PressModifyItems()
-    {
-        WaitForBeingClickable(By.Id("backToPurchaseItems"));
-        _driver.FindElement(By.Id("backToPurchaseItems")).Click();
-    }
-
-    private void FillInQuantity(string quantity)
-    {
-        WaitForBeingVisible(By.CssSelector(".card input[type='number']"));
-        var input = _driver.FindElement(By.CssSelector(".card input[type='number']"));
-        input.Clear();
-        input.SendKeys(quantity);
-        input.SendKeys(Keys.Tab);
+        WaitForBeingVisible(_validationErrorBy);
+        return _driver.FindElement(_validationErrorBy).Text;
     }
 
     private static void FillText(IWebElement field, string value)
@@ -170,16 +130,7 @@ public class CreatePurchase_PO : PageObject
         field.SendKeys(Keys.Tab);
     }
 
-    private string ReadValidationError()
-    {
-        var errors = _driver.FindElements(_validationErrorBy)
-            .Concat(_driver.FindElements(_purchaseErrorBy))
-            .Concat(_driver.FindElements(By.CssSelector(".validation-message, .text-danger")));
-        return string.Join(" ", errors.Where(error => error.Displayed)
-            .Select(error => error.Text).Where(text => !string.IsNullOrWhiteSpace(text)));
-    }
-
-    private IWebElement FindItemCard(string itemName) => _driver.FindElements(By.CssSelector(".card"))
+    private IWebElement FindItemCard(string itemName) => _driver.FindElements(By.ClassName("purchase-item"))
         .First(card => card.FindElement(By.TagName("h6")).Text.Trim() == itemName);
 
     public static string FutureExpirationDate(string format = "MM/yy") =>

@@ -1,7 +1,6 @@
 @page "/purchases/listitemsforpurchase"
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
-@implements IDisposable
 @attribute [Authorize]
 @inject AppForSEIIAPIClient ApiService
 @inject PurchaseStateContainer PurchaseState
@@ -59,7 +58,8 @@
                 </select>
             </div>
             <div class="col-sm-2 col-lg-3 d-flex gap-2">
-                <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync" disabled="@isLoading">
+                <button id="SearchAvailableItems" class="btn btn-outline-primary" @onclick="SearchItemsAsync"
+                        disabled="@(isLoading || !RendererInfo.IsInteractive)">
                     Search items
                 </button>
                 <button class="btn btn-outline-secondary" id="ClearItemFilters" @onclick="ClearFiltersAsync" disabled="@isLoading">
@@ -69,7 +69,7 @@
         </div>
     </section>
 
-    <section class="mb-4" aria-labelledby="results-heading">
+    <section class="mb-4" aria-labelledby="results-heading" @key="items">
         <h2 id="results-heading" class="h4">Available Items</h2>
         @if (isLoading)
         {
@@ -101,7 +101,7 @@
                                 <td>@(item.Gender?.ToString() ?? "All genders")</td>
                                 <td>@FormatPrice(Convert.ToDecimal(item.Price))</td>
                                 <td>@(string.IsNullOrWhiteSpace(item.Size) ? "—" : item.Size)</td>
-                                <td>@GetSportName(item)</td>
+                                <td>@item.SportName</td>
                                 <td>@item.QuantityAvailableForPurchase</td>
                                 <td>
                                     <button id="itemToPurchase_@item.Id" class="btn btn-sm btn-outline-primary"
@@ -165,7 +165,7 @@
                                         <td>@FormatPrice(Convert.ToDecimal(item.Price))</td>
                                         <td>@(string.IsNullOrWhiteSpace(item.Size) ? "—" : item.Size)</td>
                                         <td>@item.Brand</td>
-                                        <td>@GetSportName(item)</td>
+                                        <td>@item.SportName</td>
                                         <td>
                                             <button id="ItemSelected_@item.Id" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(item.Id)">
                                                 Remove
@@ -197,11 +197,7 @@
     private bool hasLoadedCatalog;
     private bool cartIsOpen;
 
-    protected override async Task OnInitializedAsync()
-    {
-        PurchaseState.OnChange += OnPurchaseStateChanged;
-        await SearchItemsAsync();
-    }
+    protected override Task OnInitializedAsync() => SearchItemsAsync();
 
     private async Task SearchItemsAsync()
     {
@@ -219,7 +215,7 @@
             if (!selectedGender.HasValue && string.IsNullOrWhiteSpace(selectedSport))
             {
                 availableSports = items
-                    .Select(GetSportName)
+                    .Select(item => item.SportName)
                     .Where(sport => !string.IsNullOrWhiteSpace(sport))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(sport => sport)
@@ -228,12 +224,12 @@
         }
         catch (ApiException)
         {
-            items.Clear();
+            items = new();
             errorMessage = "The purchase items could not be loaded. Please try again.";
         }
         catch (HttpRequestException)
         {
-            items.Clear();
+            items = new();
             errorMessage = "The purchase service is unavailable. Please try again later.";
         }
         finally
@@ -249,20 +245,11 @@
         return SearchItemsAsync();
     }
 
-    private void AddItem(ItemsForPurchaseDTO item)
-    {
-        PurchaseState.AddItem(item);
-    }
+    private void AddItem(ItemsForPurchaseDTO item) => PurchaseState.AddItem(item);
 
-    private void RemoveItem(int itemId)
-    {
-        PurchaseState.RemoveItem(itemId);
-    }
+    private void RemoveItem(int itemId) => PurchaseState.RemoveItem(itemId);
 
-    private void ClearCart()
-    {
-        PurchaseState.ClearCart();
-    }
+    private void ClearCart() => PurchaseState.ClearCart();
 
     private void SaveSelection()
     {
@@ -276,17 +263,5 @@
 
     private bool IsSelected(int itemId) => PurchaseState.SelectedItems.Any(item => item.Id == itemId);
 
-    private static string GetSportName(ItemsForPurchaseDTO item) => item.SportName;
-
-    private static string FormatPrice(decimal amount) => $"{amount:0.00} €";
-
-    private void OnPurchaseStateChanged()
-    {
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    public void Dispose()
-    {
-        PurchaseState.OnChange -= OnPurchaseStateChanged;
-    }
+    private static string FormatPrice(decimal amount) => FormattableString.Invariant($"{amount:0.00} €");
 }
