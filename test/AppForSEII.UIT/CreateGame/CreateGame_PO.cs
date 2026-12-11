@@ -69,12 +69,22 @@ namespace AppForSEII.UIT.CreateGame
 
             var element = _driver.FindElement(_gameDateBy);
 
-            element.SendKeys(Keys.ArrowLeft);
-            element.SendKeys(date.ToString("MMddyyyy"));
-            element.SendKeys(Keys.ArrowRight);
-            element.SendKeys(date.ToString("hhmmtt",
-                System.Globalization.CultureInfo.InvariantCulture));
-            element.SendKeys(Keys.Tab);
+            string value = date.ToString(
+                "yyyy-MM-ddTHH:mm",
+                System.Globalization.CultureInfo.InvariantCulture);
+
+            var js = (IJavaScriptExecutor)_driver;
+
+            js.ExecuteScript(
+                @"arguments[0].value = arguments[1];
+          arguments[0].dispatchEvent(
+              new Event('input', { bubbles: true }));
+          arguments[0].dispatchEvent(
+              new Event('change', { bubbles: true }));",
+                element, value);
+
+            _output.WriteLine($"Expected date: {value}");
+            _output.WriteLine($"Actual date: {element.GetDomProperty("value")}");
         }
 
         public void FillInvitationMessage(
@@ -140,6 +150,19 @@ namespace AppForSEII.UIT.CreateGame
                 driver.FindElements(_errorMessageBy)
                     .Any(element => element.Displayed &&
                         element.Text.Contains(expectedError)));
+        }
+
+        public string GetErrorMessage()
+        {
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            var element = wait.Until(driver =>
+                driver.FindElements(
+                    By.CssSelector(".alert-danger li"))
+                .FirstOrDefault(e => e.Displayed));
+
+            return element.Text.Trim();
         }
 
         public bool CheckGameDetail(

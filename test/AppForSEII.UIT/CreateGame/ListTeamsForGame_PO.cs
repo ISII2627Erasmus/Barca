@@ -51,11 +51,21 @@ namespace AppForSEII.UIT.CreateGame
                 typeof(NoSuchElementException),
                 typeof(StaleElementReferenceException));
 
-            wait.Until(driver =>
-                driver.FindElement(_captainNameBy).Displayed);
+            _output.WriteLine("Current URL: " + _driver.Url);
+            _output.WriteLine("Page title: " + _driver.Title);
 
-            _driver.FindElement(_captainNameBy).Clear();
-            _driver.FindElement(_captainNameBy).SendKeys(captainName);
+            wait.Until(driver =>
+            {
+                var captain = driver.FindElement(_captainNameBy);
+
+                if (!captain.Displayed || !captain.Enabled)
+                    return false;
+
+                captain.Clear();
+                captain.SendKeys(captainName);
+
+                return true;
+            });
 
             wait.Until(driver =>
             {
@@ -72,8 +82,16 @@ namespace AppForSEII.UIT.CreateGame
                 return true;
             });
 
-            WaitForBeingClickable(_searchTeamsBy);
-            _driver.FindElement(_searchTeamsBy).Click();
+            wait.Until(driver =>
+            {
+                var button = driver.FindElement(_searchTeamsBy);
+
+                if (!button.Displayed || !button.Enabled)
+                    return false;
+
+                button.Click();
+                return true;
+            });
         }
 
         public void SelectTeam(int teamId)
