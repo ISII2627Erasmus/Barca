@@ -170,9 +170,19 @@ namespace AppForSEII.API.Controllers
                     $"The selected sport requires at least {minimumNumberOfTeams} teams to create a game.");
             }
 
-            var responsible = selectedTeams[0].Captain;
+            var responsible = selectedTeams
+    .Select(team => team.Captain)
+    .FirstOrDefault(captain =>
+        captain.UserName == gameDTO.ResponsibleUserName);
 
-    
+            if (responsible == null)
+            {
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    "You do not have permission to create this game. You must be the captain of at least one selected team.");
+            }
+
+
 
             var game = new Game(
                 gameDTO.Name,
