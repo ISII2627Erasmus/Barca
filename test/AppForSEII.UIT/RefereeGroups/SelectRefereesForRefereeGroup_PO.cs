@@ -107,6 +107,9 @@ namespace AppForSEII.UIT.RefereeGroups
         public void AddReferee(string refereeId)
         {
             var addButtonBy = By.Id($"refereeToGroup_{refereeId}");
+            var addButton = _driver.FindElement(addButtonBy);
+            ((IJavaScriptExecutor)_driver).ExecuteScript(
+                "arguments[0].scrollIntoView({ block: 'center' });", addButton);
             WaitForBeingClickable(addButtonBy);
             _driver.FindElement(addButtonBy).Click();
             WaitForBeingVisible(By.Id($"refereeAdded_{refereeId}"));
