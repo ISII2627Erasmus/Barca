@@ -105,7 +105,18 @@ public class CreatePurchase_PO : PageObject
     public void SubmitPurchase()
     {
         WaitForBeingClickable(_submitBy);
-        _driver.FindElement(_submitBy).Click();
+        var submit = _driver.FindElement(_submitBy);
+        var js = (IJavaScriptExecutor)_driver;
+        // Validation messages can move Save while Chrome is scrolling to it.
+        js.ExecuteScript("arguments[0].scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});", submit);
+        try
+        {
+            submit.Click();
+        }
+        catch (ElementClickInterceptedException)
+        {
+            js.ExecuteScript("arguments[0].click();", submit);
+        }
     }
 
     // Exam practice only: uncomment when a scenario returns from checkout to change the selection.
