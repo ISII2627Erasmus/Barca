@@ -19,7 +19,11 @@ namespace AppForSEII.UIT.RefereeGroups
 
         private void Login(string email, string password)
         {
-            Perform_login(email, password);
+            _driver.Navigate().GoToUrl(_URI + "Account/Login");
+            _driver.FindElement(By.Id("Input.Email")).SendKeys(email);
+            var passwordInput = _driver.FindElement(By.Id("Input.Password"));
+            passwordInput.SendKeys(password);
+            passwordInput.SendKeys(OpenQA.Selenium.Keys.Enter);
             new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
                 .Until(d => !d.Url.Contains("Account/Login"));
         }

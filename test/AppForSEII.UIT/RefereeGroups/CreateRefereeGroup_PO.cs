@@ -35,9 +35,6 @@ namespace AppForSEII.UIT.RefereeGroups
 
         public void PressCreateRefereeGroup()
         {
-            var submitButton = _driver.FindElement(_submitBy);
-            ((IJavaScriptExecutor)_driver).ExecuteScript(
-                "arguments[0].scrollIntoView({ block: 'center' });", submitButton);
             WaitForBeingClickable(_submitBy);
             _driver.FindElement(_submitBy).Click();
         }
