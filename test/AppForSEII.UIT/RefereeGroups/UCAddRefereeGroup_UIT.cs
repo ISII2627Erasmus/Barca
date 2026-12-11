@@ -23,7 +23,7 @@ namespace AppForSEII.UIT.RefereeGroups
             _driver.FindElement(By.Id("Input.Email")).SendKeys(email);
             var passwordInput = _driver.FindElement(By.Id("Input.Password"));
             passwordInput.SendKeys(password);
-            passwordInput.SendKeys(OpenQA.Selenium.Keys.Enter);
+            passwordInput.SendKeys(Keys.Enter);
             new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
                 .Until(d => !d.Url.Contains("Account/Login"));
         }
@@ -113,8 +113,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.True(_select.NextIsEnabled());
         }
 
-        // [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
-        [Fact]
+        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        //[Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_DTL_01_DetailsShowTheGroup()
         {
@@ -130,7 +130,8 @@ namespace AppForSEII.UIT.RefereeGroups
             }));
         }
 
-        [Fact]
+        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        //[Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_CREATE_01_BasicFlow_CreateRefereeGroup()
         {
@@ -159,8 +160,8 @@ namespace AppForSEII.UIT.RefereeGroups
             return new List<object[]>
             {
                 new object[] { "TC_CREATE_02", "", "Main referee", "Leads the game", "The Name field is required.", true },
-                new object[] { "TC_CREATE_03", "AB", "Main referee", "Leads the game", "minimum length of 3 and a maximum length of 10", true },
-                new object[] { "TC_CREATE_04", "12345678901", "Main referee", "Leads the game", "minimum length of 3 and a maximum length of 10", true },
+                new object[] { "TC_CREATE_03", "AB", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true },
+                new object[] { "TC_CREATE_04", "12345678901", "Main referee", "Leads the game", "The field Name must be a string with a minimum length of 3 and a maximum length of 10.", true },
                 new object[] { "TC_CREATE_05", "UIT Group", "", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
                 new object[] { "TC_CREATE_06", "UIT Group", "AB", "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
                 new object[] { "TC_CREATE_07", "UIT Group", new string('R', 21), "Leads the game", "Enter a role from 3 to 20 characters for Jordan Lee.", false },
@@ -188,9 +189,9 @@ namespace AppForSEII.UIT.RefereeGroups
 
             //Assert
             if (validationSummary)
-                Assert.True(_createRefereeGroup.CheckValidationError(expectedError));
+                Assert.Equal(expectedError, _createRefereeGroup.ValidationErrorMessage());
             else
-                Assert.True(_createRefereeGroup.CheckErrorsCreatingRefereeGroup(expectedError));
+                Assert.Equal(expectedError, _createRefereeGroup.CreationErrorMessage());
         }
 
         [Fact]
@@ -207,8 +208,8 @@ namespace AppForSEII.UIT.RefereeGroups
             _createRefereeGroup.PressOkModalDialog();
 
             //Assert
-            Assert.True(_createRefereeGroup.CheckErrorsCreatingRefereeGroup(
-                "This sport requires at least 2 referees."));
+            Assert.Equal("This sport requires at least 2 referees.",
+                _createRefereeGroup.CreationErrorMessage());
 
             _createRefereeGroup.PressModifyReferees();
             _select.WaitForGameCard("Basketball Tournament");
@@ -216,7 +217,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.True(_select.NextIsEnabled());
         }
 
-        [Fact]
+        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        //[Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_CREATE_12_AF6_RefereeGroupNameAlreadyExists()
         {
@@ -229,8 +231,8 @@ namespace AppForSEII.UIT.RefereeGroups
             _createRefereeGroup.PressOkModalDialog();
 
             //Assert
-            Assert.True(_createRefereeGroup.CheckErrorsCreatingRefereeGroup(
-                "A referee group with the name 'UIT Test' already exists."));
+            Assert.Equal("A referee group with the name 'UIT Test' already exists.",
+                _createRefereeGroup.CreationErrorMessage());
         }
 
     }
