@@ -21,7 +21,7 @@ public class UCPurchaseItems_UIT : UC_UIT
         _detailPurchase = new DetailPurchase_PO(_driver, output);
     }
 
-    // Before the normal suite, initialize the test database with dbo.Items.QuantityAvailableForPurchase100.sql.
+    // On a reused database, dbo.Items.QuantityAvailableForPurchase100.sql replenishes stock.
     [Theory]
     [InlineData("", "", BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball", 2, "159.98 €", "Basketball purchase", true)]
     [InlineData("", "", Football, "Any age", "Male", "39.99 €", "5", "Adidas", "Football", 3, "119.97 €", "Football purchase", false)]
@@ -91,7 +91,8 @@ public class UCPurchaseItems_UIT : UC_UIT
         _listItemsForPurchase.ShowPurchaseCart();
 
         //Assert
-        Assert.True(_listItemsForPurchase.CheckPurchaseCart(expectedItems, "79.99 €"));
+        //this checks if the bodytable of the page  includes expected items and has total of 79.99
+        Assert.True(_listItemsForPurchase.CheckPurchaseCart(expectedItems, "79.99 €")); 
     }
 
     [Fact]

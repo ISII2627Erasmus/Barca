@@ -71,6 +71,7 @@ namespace AppForSEII.UIT.PurchaseItems
 
         public void SelectItems(List<string> itemNames)
         {
+            WaitForBeingVisible(_itemsTableBy);
             foreach (string itemName in itemNames)
             {
                 IWebElement button = FindItemRow(_itemsTableBy, itemName)
