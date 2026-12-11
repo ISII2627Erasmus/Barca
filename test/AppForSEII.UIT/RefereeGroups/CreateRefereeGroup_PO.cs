@@ -1,4 +1,5 @@
 using AppForSEII.UIT.Shared;
+using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Support.UI;
 
 namespace AppForSEII.UIT.RefereeGroups
@@ -36,7 +37,8 @@ namespace AppForSEII.UIT.RefereeGroups
         public void PressCreateRefereeGroup()
         {
             WaitForBeingClickable(_submitBy);
-            _driver.FindElement(_submitBy).Click();
+            var submitButton = _driver.FindElement(_submitBy);
+            new Actions(_driver).MoveToElement(submitButton).Click().Perform();
         }
 
         public void PressModifyReferees()
