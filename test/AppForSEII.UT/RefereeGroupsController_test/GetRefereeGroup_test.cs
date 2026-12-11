@@ -111,7 +111,9 @@ public class GetRefereeGroup_test : AppForSEII4SqliteUT
 
         // Assert
         var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
-        Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        var problemDetails = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.Equal("The referee group ID must be positive.",
+            problemDetails.Errors.First().Value[0]);
     }
 
     [Fact]

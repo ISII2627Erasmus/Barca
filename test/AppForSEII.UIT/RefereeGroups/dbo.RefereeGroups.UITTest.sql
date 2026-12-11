@@ -26,6 +26,15 @@ IF EXISTS (SELECT 1 FROM dbo.RefereeGroups WHERE GameId = @GameId AND Id <> 900)
 IF EXISTS (SELECT 1 FROM dbo.RefereeGroups WHERE Id = 900 AND Name <> 'UIT Test')
     THROW 50002, 'Referee group ID 900 is already used by another group.', 1;
 
+-- Remove a leftover UIT Test group created by an earlier test run with a generated ID.
+DELETE a
+FROM dbo.RefereeAssignments AS a
+INNER JOIN dbo.RefereeGroups AS rg ON rg.Id = a.RefereeGroupId
+WHERE rg.Name = 'UIT Test' AND rg.Id <> 900;
+
+DELETE FROM dbo.RefereeGroups
+WHERE Name = 'UIT Test' AND Id <> 900;
+
 DECLARE @CreateGameId int = (
     SELECT Id FROM dbo.Games WHERE Name = 'UIT Create Group Test Game'
 );
