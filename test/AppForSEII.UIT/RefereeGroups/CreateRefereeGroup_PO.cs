@@ -11,6 +11,7 @@ namespace AppForSEII.UIT.RefereeGroups
         private readonly By _validationErrorBy = By.Id("ValidationError");
         private readonly By _messageErrorBy = By.Id("MessageError");
         private readonly By _submitBy = By.Id("Submit");
+        private readonly By _modifyRefereesBy = By.Id("ModifyReferees");
 
         public CreateRefereeGroup_PO(IWebDriver driver, ITestOutputHelper output)
             : base(driver, output) { }
@@ -36,6 +37,14 @@ namespace AppForSEII.UIT.RefereeGroups
         {
             WaitForBeingClickable(_submitBy);
             _driver.FindElement(_submitBy).Click();
+        }
+
+        public void PressModifyReferees()
+        {
+            WaitForBeingClickable(_modifyRefereesBy);
+            _driver.FindElement(_modifyRefereesBy).Click();
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
+                .Until(d => d.Url.Contains("refereegroups/listrefereesforrefereegroup"));
         }
 
         public bool CheckValidationError(string expectedError)
