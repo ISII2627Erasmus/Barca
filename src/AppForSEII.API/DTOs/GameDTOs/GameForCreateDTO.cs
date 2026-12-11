@@ -34,6 +34,8 @@ public class GameForCreateDTO
     public string Place { get; set; } = string.Empty;
 
     public string? Description { get; set; }
+    [Required]
+    public string ResponsibleUserName { get; set; } = string.Empty;
 
     [Required]
     [MinLength(1)]

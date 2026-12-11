@@ -11,6 +11,7 @@ namespace AppForSEII.UIT.RefereeGroups
         private readonly By _validationErrorBy = By.Id("ValidationError");
         private readonly By _messageErrorBy = By.Id("MessageError");
         private readonly By _submitBy = By.Id("Submit");
+        private readonly By _modifyRefereesBy = By.Id("ModifyReferees");
 
         public CreateRefereeGroup_PO(IWebDriver driver, ITestOutputHelper output)
             : base(driver, output) { }
@@ -38,18 +39,26 @@ namespace AppForSEII.UIT.RefereeGroups
             _driver.FindElement(_submitBy).Click();
         }
 
-        public bool CheckValidationError(string expectedError)
+        public void PressModifyReferees()
         {
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-            wait.Until(d => d.FindElement(_validationErrorBy).Text.Contains(expectedError));
-            return _driver.FindElement(_validationErrorBy).Text.Contains(expectedError);
+            WaitForBeingClickable(_modifyRefereesBy);
+            _driver.FindElement(_modifyRefereesBy).Click();
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
+                .Until(d => d.Url.Contains("refereegroups/listrefereesforrefereegroup"));
         }
 
-        public bool CheckErrorsCreatingRefereeGroup(string expectedError)
+        public string ValidationErrorMessage()
         {
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-            wait.Until(d => d.FindElement(_messageErrorBy).Text.Contains(expectedError));
-            return _driver.FindElement(_messageErrorBy).Text.Contains(expectedError);
+            wait.Until(d => !string.IsNullOrWhiteSpace(d.FindElement(_validationErrorBy).Text));
+            return _driver.FindElement(_validationErrorBy).Text;
+        }
+
+        public string CreationErrorMessage()
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.Until(d => !string.IsNullOrWhiteSpace(d.FindElement(_messageErrorBy).Text));
+            return _driver.FindElement(_messageErrorBy).Text;
         }
 
     }

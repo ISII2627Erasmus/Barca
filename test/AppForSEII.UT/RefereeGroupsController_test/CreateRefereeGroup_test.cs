@@ -224,8 +224,8 @@ public class CreateRefereeGroup_test : AppForSEII4SqliteUT
     {
         return new List<object?[]>
         {
-            new object?[] { NewRequest(GameWithGroupId) },
-            new object?[] { NewRequest(GameId, "Existing") }
+            new object?[] { NewRequest(GameWithGroupId), "This game already has a referee group." },
+            new object?[] { NewRequest(GameId, "Existing"), "A referee group with the name 'Existing' already exists." }
         };
     }
 
@@ -270,7 +270,9 @@ public class CreateRefereeGroup_test : AppForSEII4SqliteUT
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
     [MemberData(nameof(TestCasesFor_CreateRefereeGroup_Conflict))]
-    public async Task CreateRefereeGroup_Conflict_test(RefereeGroupDTO request)
+    public async Task CreateRefereeGroup_Conflict_test(
+        RefereeGroupDTO request,
+        string expectedMessage)
     {
         // Arrange
         var controller = CreateController();
@@ -279,7 +281,8 @@ public class CreateRefereeGroup_test : AppForSEII4SqliteUT
         var result = await controller.CreateRefereeGroup(request);
 
         // Assert
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
+        Assert.Equal(expectedMessage, conflict.Value);
     }
 
     [Fact]
@@ -346,7 +349,9 @@ public class CreateRefereeGroup_test : AppForSEII4SqliteUT
         var result = await controller.CreateRefereeGroup(request);
 
         // Assert
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
+        Assert.Equal("The referee group could not be saved. Check the group name and game.",
+            conflict.Value);
     }
 
     private sealed class FailingSaveApplicationDbContext

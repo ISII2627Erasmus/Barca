@@ -9,8 +9,8 @@ namespace AppForSEII.UIT.RefereeGroups
         private readonly By _sportBy = By.Id("sportName");
         private readonly By _yearsBy = By.Id("minYearsRefereeing");
         private readonly By _searchBy = By.Id("searchReferees");
-        private readonly By _gamesBy = By.CssSelector("#TableOfGames .card");
-        private readonly By _refereesBy = By.CssSelector("#TableOfReferees .card");
+        private readonly By _gamesBy = By.Id("TableOfGames");
+        private readonly By _refereesBy = By.Id("TableOfReferees");
         private readonly By _noGamesBy = By.Id("refereeSearchError");
         private readonly By _noRefereesBy = By.Id("noAvailableReferees");
         private readonly By _nextBy = By.Id("nextReferees");
@@ -40,15 +40,28 @@ namespace AppForSEII.UIT.RefereeGroups
             var years = _driver.FindElement(_yearsBy);
             years.Clear();
             years.SendKeys(minimumYears);
+            WaitForBeingClickable(_searchBy);
             _driver.FindElement(_searchBy).Click();
             new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(d =>
             {
                 try
                 {
-                    var cards = d.FindElements(_gamesBy).Select(card => card.Text).ToList();
+                    return d.FindElement(_searchBy).Enabled;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return false;
+                }
+            });
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(d =>
+            {
+                try
+                {
+                    var games = d.FindElements(_gamesBy);
+                    var gameText = games.Count > 0 ? games[0].Text : string.Empty;
                     return d.FindElements(_noGamesBy).Count > 0 ||
-                        cards.Count > 0 && (string.IsNullOrEmpty(sport) ||
-                            cards.All(card => card.Contains(sport)));
+                        !string.IsNullOrEmpty(gameText) && (string.IsNullOrEmpty(sport) ||
+                            gameText.Contains(sport));
                 }
                 catch (StaleElementReferenceException)
                 {
@@ -57,11 +70,19 @@ namespace AppForSEII.UIT.RefereeGroups
             });
         }
 
-        public IReadOnlyList<string> GameCards() =>
-            _driver.FindElements(_gamesBy).Select(card => card.Text).ToList();
+        public string RefereeResultsText() =>
+            _driver.FindElement(_refereesBy).Text;
 
-        public IReadOnlyList<string> RefereeCards() =>
-            _driver.FindElements(_refereesBy).Select(card => card.Text).ToList();
+        public string RefereeCardText(string refereeId)
+        {
+            var refereeBy = By.Id($"referee_{refereeId}");
+            WaitForBeingVisible(refereeBy);
+            return _driver.FindElement(refereeBy).Text;
+        }
+
+        public bool HasGameCards() => _driver.FindElements(_gamesBy).Count > 0;
+
+        public bool HasRefereeCards() => _driver.FindElements(_refereesBy).Count > 0;
 
         public string NoGamesMessage()
         {
@@ -77,31 +98,42 @@ namespace AppForSEII.UIT.RefereeGroups
 
         public void SelectGame(string gameName)
         {
-            var card = _driver.FindElements(_gamesBy)
-                .First(item => item.Text.Contains(gameName));
-            card.FindElement(By.CssSelector("button[id^='selectGame_']")).Click();
+            var gameTestId = new string(gameName.Where(char.IsLetterOrDigit).ToArray());
+            var selectGameBy = By.Id($"selectGame_{gameTestId}");
+            WaitForBeingClickable(selectGameBy);
+            _driver.FindElement(selectGameBy).Click();
         }
 
-        public void AddReferee(string fullName)
+        public void AddReferee(string refereeId)
         {
-            var card = _driver.FindElements(_refereesBy)
-                .First(item => item.Text.Contains(fullName));
-            var addButton = card.FindElement(By.CssSelector("button[id^='refereeToGroup_']"));
-            var refereeId = addButton.GetAttribute("id")!.Replace("refereeToGroup_", "");
-            addButton.Click();
+            var addButtonBy = By.Id($"refereeToGroup_{refereeId}");
+            var addButton = _driver.FindElement(addButtonBy);
+            ((IJavaScriptExecutor)_driver).ExecuteScript(
+                "arguments[0].scrollIntoView({ block: 'center' });", addButton);
+            WaitForBeingClickable(addButtonBy);
+            _driver.FindElement(addButtonBy).Click();
             WaitForBeingVisible(By.Id($"refereeAdded_{refereeId}"));
         }
 
         public bool NextIsEnabled() => _driver.FindElement(_nextBy).Enabled;
 
-        public IReadOnlyList<string> SelectedRefereeNames() =>
-            _driver.FindElements(By.CssSelector("button[id^='removeReferee_']"))
-                .Select(button => button.GetAttribute("aria-label")!.Replace("Remove ", ""))
-                .ToList();
-
-        public void RemoveReferee(string fullName)
+        public void WaitForGameCard(string gameName)
         {
-            _driver.FindElement(By.CssSelector("button[aria-label='Remove " + fullName + "']")).Click();
+            var gameTestId = new string(gameName.Where(char.IsLetterOrDigit).ToArray());
+            WaitForBeingVisible(By.Id($"selectGame_{gameTestId}"));
+        }
+
+        public bool RefereeIsSelected(string refereeId) =>
+            _driver.FindElements(By.Id($"removeReferee_{refereeId}")).Count == 1;
+
+        public string SelectedRefereeName(string refereeId) =>
+            _driver.FindElement(By.Id($"removeReferee_{refereeId}")).GetAttribute("aria-label")!;
+
+        public void RemoveReferee(string refereeId)
+        {
+            var removeButtonBy = By.Id($"removeReferee_{refereeId}");
+            WaitForBeingClickable(removeButtonBy);
+            _driver.FindElement(removeButtonBy).Click();
         }
 
         public void Next()
