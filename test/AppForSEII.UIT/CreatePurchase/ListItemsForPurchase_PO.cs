@@ -48,7 +48,7 @@ namespace AppForSEII.UIT.PurchaseItems
             var heading = By.Id("results-heading");
             var previous = _driver.FindElement(heading);
             // Click the search button to refresh the results
-            _driver.FindElement(button).Click(); 
+            PurchaseButton.Click(_driver, _driver.FindElement(button));
             // Wait for 30 second until the heading element no longer equals the one that was before clicking the search button, indicating that the results have been refreshed 
             new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
                 .Until(driver => !previous.Equals(driver.FindElement(heading)));
@@ -72,14 +72,14 @@ namespace AppForSEII.UIT.PurchaseItems
             {
                 IWebElement button = FindItemRow(_itemsTableBy, itemName)
                     .FindElement(By.TagName("button"));
-                button.Click();
+                PurchaseButton.Click(_driver, button);
             }
         }
 
         public void ShowPurchaseCart()
         {
             WaitForBeingClickable(_cartBy);
-            FindCart().Click();
+            PurchaseButton.Click(_driver, FindCart());
         }
        
         // Currently commented in order to achieve 100% coverage of flows in use case
@@ -113,7 +113,7 @@ namespace AppForSEII.UIT.PurchaseItems
         public void SaveSelection()
         {
             WaitForBeingClickable(_saveBy);
-            FindSave().Click();
+            PurchaseButton.Click(_driver, FindSave());
         }
 
         public bool CheckListOfItems(List<string[]> expectedItems) =>
