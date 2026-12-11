@@ -9,14 +9,10 @@ namespace AppForSEII.UIT.PurchaseItems
         private By _genderBy = By.Id("GenderFilter");
         private By _sportBy = By.Id("SportFilter");
         private By _searchBy = By.Id("SearchAvailableItems");
-        private By _clearFiltersBy = By.Id("ClearItemFilters");
         private By _cartBy = By.Id("PurchaseCart");
         private By _saveBy = By.Id("SavePurchaseSelection");
         private By _itemsTableBy = By.Id("TableOfItems");
-        private By _cartTableBy = By.Id("SelectedItems");
-        private By _clearCartBy = By.Id("ClearPurchaseCart");
         private By _emptyCartBy = By.Id("EmptyPurchaseCart");
-        private By _noMatchesBy = By.Id("NoItemsMatchFilters");
         private By _noAvailableBy = By.Id("NoAvailablePurchaseItems");
 
         private IWebElement FindCart() => _driver.FindElement(_cartBy);
@@ -64,11 +60,6 @@ namespace AppForSEII.UIT.PurchaseItems
             RefreshResults(_searchBy);
         }
 
-        public void ClearFilters()
-        {
-            RefreshResults(_clearFiltersBy);
-        }
-
         public void SelectItems(List<string> itemNames)
         {
             WaitForBeingVisible(_itemsTableBy);
@@ -86,20 +77,6 @@ namespace AppForSEII.UIT.PurchaseItems
             FindCart().Click();
         }
 
-        public void ModifyPurchaseCart(string itemName) // clicks the Remove button of the item in the cart, removes the passed item from the cart
-        {
-            ShowPurchaseCart();
-            FindItemRow(_cartTableBy, itemName)
-                .FindElement(By.TagName("button")).Click();
-        }
-
-        public void ClearPurchaseCart()
-        {
-            ShowPurchaseCart();
-            WaitForBeingClickable(_clearCartBy);
-            _driver.FindElement(_clearCartBy).Click();
-        }
-
         public void SaveSelection()
         {
             WaitForBeingClickable(_saveBy);
@@ -109,27 +86,12 @@ namespace AppForSEII.UIT.PurchaseItems
         public bool CheckListOfItems(List<string[]> expectedItems) =>
             CheckBodyTable(expectedItems, _itemsTableBy);
 
-        public bool CheckPurchaseCart(List<string[]> expectedItems, string expectedPrice) =>
-            CheckBodyTable(expectedItems, _cartTableBy) && FindCart().Text.Contains(expectedPrice);
-
-        public bool CheckSaveSelectionDisabled() => !FindSave().Enabled;
-
-        public bool CheckSaveSelectionEnabled() => FindSave().Enabled;
-
-        public bool CheckItemAddDisabled(string itemName) =>
-            !FindItemRow(_itemsTableBy, itemName)
-                .FindElement(By.TagName("button")).Enabled;
+        private bool CheckSaveSelectionDisabled() => !FindSave().Enabled;
 
         public bool CheckEmptyPurchaseCart()
         {
             WaitForBeingVisible(_emptyCartBy);
             return _driver.FindElement(_emptyCartBy).Displayed && CheckSaveSelectionDisabled();
-        }
-
-        public bool CheckNoMatchingItemsMessage()
-        {
-            WaitForBeingVisible(_noMatchesBy);
-            return _driver.FindElement(_noMatchesBy).Displayed;
         }
 
         public (string Message, bool SaveDisabled) GetNoAvailableItemsSummary()

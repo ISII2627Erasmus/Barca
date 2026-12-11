@@ -114,19 +114,6 @@ public class CreatePurchase_PO : PageObject
         return _driver.FindElement(_validationErrorBy).Text;
     }
 
-    // Clicks Don't Save when dialog pops out before confirmation of purchase
-    public void CancelConfirmation()
-    {
-        WaitForBeingClickable(By.Id("Button_DialogCancel"));
-        _driver.FindElement(By.Id("Button_DialogCancel")).Click();
-    }
-
-    public void PressModifyItems()
-    {
-        WaitForBeingClickable(By.Id("backToPurchaseItems"));
-        _driver.FindElement(By.Id("backToPurchaseItems")).Click();
-    }
-
     private static void FillText(IWebElement field, string value)
     {
         field.Clear();

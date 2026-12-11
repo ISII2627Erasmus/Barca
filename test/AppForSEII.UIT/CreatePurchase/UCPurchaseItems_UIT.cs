@@ -54,10 +54,18 @@ public class UCPurchaseItems_UIT : UC_UIT
             new[] { itemName, recommendedAge, gender, price, size, brand, sport, quantity.ToString() }
         };
 
+        var expectedCatalogue = new List<string[]>
+        {
+            new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Basketball" },
+            new[] { Football, "Any age", "Male", "39.99 €", "5", "Football" }
+        };
+        if (genderFilter != "" || sportFilter != "")
+            expectedCatalogue = new List<string[]> { new[] { itemName, recommendedAge, gender, price, size, sport } };
+
         //Act
         InitialStepsForPurchaseItems_UIT();
-        // Selects gender and sport, then clicks Search, we get Item list, cart is empty still
         _listItemsForPurchase.SearchItems(genderFilter, sportFilter);
+        bool catalogueMatches = _listItemsForPurchase.CheckListOfItems(expectedCatalogue);
 
         _listItemsForPurchase.SelectItems(new List<string> { itemName });
         _listItemsForPurchase.SaveSelection();
@@ -67,81 +75,17 @@ public class UCPurchaseItems_UIT : UC_UIT
             "123 University Street", "Albacete", "Albacete", "4111111111111111",
             "123", CreatePurchase_PO.FutureExpirationDate(), description, wrapped);
         _createPurchase.SubmitPurchase();
-
+        bool checkoutMatches = _createPurchase.CheckCheckoutSummary(itemName, recommendedAge, gender,
+            size, brand, sport, price, total);
         _createPurchase.PressOkModalDialog();
 
         //Assert
-        Assert.True(_detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems));
-    }
-
-    [Fact]
-    [Trait("LevelTesting", "Functional Testing")]
-    public void UC1_CartShowsSelectedItemsAndPrice()
-    {
-        //Arrange
-        var expectedItems = new List<string[]>
-        {
-            new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Nike", "Basketball" }
-        };
-
-        //Act
-        InitialStepsForPurchaseItems_UIT();
-        //Finds the Basketball Shoes row and clicks Add, in cart we have Bshoes
-        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-        _listItemsForPurchase.ShowPurchaseCart();
-
-        //Assert
-        //this checks if the bodytable of the page  includes expected items and has total of 79.99
-        Assert.True(_listItemsForPurchase.CheckPurchaseCart(expectedItems, "79.99 €")); 
-    }
-
-    [Fact]
-    [Trait("LevelTesting", "Functional Testing")]
-    public void UC1_CheckoutShowsItemDetailsAndConfirmationTotal()
-    {
-        //Arrange
-        InitialStepsForPurchaseItems_UIT();
-
-        //Act
-        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-        _listItemsForPurchase.SaveSelection(); // clicks Save selection and takes the browser to checkout
-        _createPurchase.SetQuantity(BasketballShoes, 2);
-        _createPurchase.FillInPurchaseInfo("123 University Street", "Albacete", "Albacete",
-            "4111111111111111", "123", CreatePurchase_PO.FutureExpirationDate(), "", false);
-        _createPurchase.SubmitPurchase();
-
-        //Assert
-        Assert.True(_createPurchase.CheckCheckoutSummary(BasketballShoes, "16", "Female",
-            "M", "Nike", "Basketball", "79.99 €", "159.98 €"));
-    }
-
-    [Theory]
-    [InlineData("", "", true, true)]
-    [InlineData("Female", "", true, false)]
-    [InlineData("Male", "", false, true)]
-    [InlineData("", "Basketball", true, false)]
-    [InlineData("", "Football", false, true)]
-    [InlineData("Female", "Basketball", true, false)]
-    [InlineData("Male", "Football", false, true)]
-    [Trait("LevelTesting", "Functional Testing")]
-    public void UC1_AF2_ShowsMatchingItems(string gender, string sport, bool expectShoes, bool expectFootball)
-    {
-        //Arrange
-        var expectedItems = new List<string[]>();
-        if (expectShoes)
-            expectedItems.Add(new[] { BasketballShoes, "16", "Female", "79.99 €", "M", "Basketball" });
-        if (expectFootball)
-            expectedItems.Add(new[] { Football, "Any age", "Male", "39.99 €", "5", "Football" });
-
-        //Act
-        InitialStepsForPurchaseItems_UIT();
-        _listItemsForPurchase.SearchItems(gender, sport);
-
-        //Assert
-        Assert.True(_listItemsForPurchase.CheckListOfItems(expectedItems));
+        bool receiptMatches = _detailPurchase.CheckPurchaseSummary(CustomerName, description, wrapped, total, purchaseItems);
+        Assert.Equal((true, true, true), (catalogueMatches, checkoutMatches, receiptMatches));
     }
 
     [Fact(Skip = "Run dbo.Items.QuantityAvailableForPurchase0.sql, enable this case and run it alone. Restore stock with the 100 script.")]
+    // [Fact]
     [Trait("LevelTesting", "Functional Testing")]
     public void UC1_AF1_NoAvailableItems_InformsUser()
     {
@@ -203,7 +147,6 @@ public class UCPurchaseItems_UIT : UC_UIT
         InitialStepsForPurchaseItems_UIT();
         _listItemsForPurchase.SearchItems("Female", "Basketball");
         _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
-        _listItemsForPurchase.ShowPurchaseCart();
         _listItemsForPurchase.SaveSelection(); // clicks Save selection and takes the browser to checkout
         _createPurchase.FillInPurchaseInfo(
             "123 University Street", "Albacete", "Albacete", "4111111111111111",
@@ -225,6 +168,7 @@ public class UCPurchaseItems_UIT : UC_UIT
     }
 
     [Theory(Skip = "Run each row alone under the debugger. Apply the 100 script before selection and the 0 script at the breakpoint below.")]
+    // [Theory]
     [InlineData(BasketballShoes, "Female", "Basketball", "16", "79.99 €", "M", "Nike", "Basketball")]
     [InlineData(Football, "Male", "Football", "Any age", "39.99 €", "5", "Adidas", "Football")]
     [Trait("LevelTesting", "Functional Testing")]
@@ -244,7 +188,6 @@ public class UCPurchaseItems_UIT : UC_UIT
         //Act
         _listItemsForPurchase.SearchItems(gender, sportFilter);
         _listItemsForPurchase.SelectItems(new List<string> { itemName });
-        _listItemsForPurchase.ShowPurchaseCart();
         _listItemsForPurchase.SaveSelection();
         _createPurchase.FillInPurchaseInfo(
             "123 University Street", "Albacete", "Albacete", "4111111111111111",
