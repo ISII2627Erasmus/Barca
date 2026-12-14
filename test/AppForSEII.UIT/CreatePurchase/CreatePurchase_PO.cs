@@ -48,6 +48,51 @@ public class CreatePurchase_PO : PageObject
             PurchaseButton.Click(_driver, FindWrapped());
     }
 
+    public void Fillstreet(string street)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindStreet(), street);
+    }
+
+
+    public void Fillcity(string city)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindCity(), city);
+    }
+
+    
+    public void FillcreditCardNumber(string creditCardNumber)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindCreditCard(), creditCardNumber);
+    }
+
+    public void FillCcv(string ccv)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindCcv(), ccv);
+    }
+
+    public void FillexpirationDate(string expirationDate)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindExpirationDate(), expirationDate);
+    }
+    
+    public void Filldescription(string description)
+    {
+        WaitForBeingVisible(_streetBy);
+        FillText(FindDescription(), description);
+    }
+
+    public void FillWrapped(bool wrapped)
+    {
+        if (FindWrapped().Selected != wrapped)
+            PurchaseButton.Click(_driver, FindWrapped());
+    }
+
+
     public void SetFieldValue(string field, string value)
     {
         if (field == "quantity")

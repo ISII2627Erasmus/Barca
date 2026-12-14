@@ -117,6 +117,59 @@ public class UCPurchaseItems_UIT : UC_UIT
         Assert.True(_listItemsForPurchase.CheckEmptyPurchaseCart());
     }
 
+    [Fact]
+    public void UC1_BasicFlow_AF2andAF4()
+    {
+        //Arrange
+        string expectedError = "The Province field is required.";
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+
+        _listItemsForPurchase.SearchItems("", "Basketball");
+        _listItemsForPurchase.SelectItems(new List<string> { BasketballShoes });
+        _listItemsForPurchase.SaveSelection();
+
+        _createPurchase.FillInPurchaseInfo(
+            "123 University Street", "Albacete", "", "4111111111111111",
+            "123", CreatePurchase_PO.FutureExpirationDate(), "description", false);
+        _createPurchase.SubmitPurchase();
+
+        //Assert
+        Assert.Equal(expectedError, _createPurchase.GetErrorMessage());
+    }
+
+    [Theory]
+    [InlineData("Basketball", BasketballShoes, 1, "Basketball purchase", false)]
+    [InlineData("Football", Football, 1, "Football purchase",  false)]
+    [Trait("LevelTesting", "Functional Testing")]
+    public void UC1_BasicFlow_AF2AF4(
+        string sportFilter,
+        string itemName,
+        int quantity,
+        string description,
+        bool wrapped)
+    {
+        //Arrange
+        var expectedError = "The Province field is required.";
+        //Act
+        InitialStepsForPurchaseItems_UIT();
+        _listItemsForPurchase.SearchItems("", sportFilter);
+        _listItemsForPurchase.SelectItems(new List<string> { itemName });
+        _listItemsForPurchase.SaveSelection();
+        _createPurchase.SetQuantity(itemName, quantity);
+        _createPurchase.Fillstreet("123 University Street");
+        _createPurchase.Fillcity("Albacete");
+        _createPurchase.FillcreditCardNumber("4111111111111111");
+        _createPurchase.FillCcv("123");
+        _createPurchase.FillexpirationDate(CreatePurchase_PO.FutureExpirationDate());
+        _createPurchase.Filldescription(description);
+        _createPurchase.FillWrapped(wrapped);
+        _createPurchase.SubmitPurchase();
+
+        //Assert
+        Assert.Equal(expectedError, _createPurchase.GetErrorMessage());
+    }
+
     [Theory]
     [InlineData("street", "", "123 University Street", "The Street field is required.")]
     [InlineData("street", "ab", "123 University Street", "The field Street must be a string with a minimum length of 3 and a maximum length of 255.")]
