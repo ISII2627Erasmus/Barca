@@ -120,8 +120,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.True(_select.NextIsEnabled());
         }
 
-        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
-        //[Fact]
+        //Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_DTL_01_DetailsShowTheGroup()
         {
@@ -137,8 +137,8 @@ namespace AppForSEII.UIT.RefereeGroups
             }));
         }
 
-        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
-        //[Fact]
+        //[Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_CREATE_01_BasicFlow_CreateRefereeGroup()
         {
@@ -216,8 +216,8 @@ namespace AppForSEII.UIT.RefereeGroups
             Assert.True(_select.NextIsEnabled());
         }
 
-        [Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
-        //[Fact]
+        //[Fact(Skip = "Run dbo.RefereeGroups.UITTest.sql before this test, then enable it.")]
+        [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC_AddRefereeGroup_TC_CREATE_12_AF6_RefereeGroupNameAlreadyExists()
         {
@@ -232,6 +232,28 @@ namespace AppForSEII.UIT.RefereeGroups
             //Assert
             Assert.Equal("A referee group with the name 'UIT Test' already exists.",
                 _createRefereeGroup.CreationErrorMessage());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC_AddRefereeGroup_TC_EXAM_1_BF_AF2_AF4_RefereeGroupNam()
+        {
+            //Arrange
+            LoginAsPetraAndOpenSelect();
+            
+            
+            //Act
+            _select.Search("", "10");
+            _select.SelectGame("UIT Create Group Test Game");
+            _select.AddReferee("seed-referee-4");
+            _select.Next();
+            _createRefereeGroup.FillInRefereeGroupInfo("", "UIT test group", "Standard rules");
+            _createRefereeGroup.FillInRefereeAssignment("seed-referee-4", "Main referee", "Leads the game");
+            _createRefereeGroup.PressCreateRefereeGroup();
+
+            //Assert
+            Assert.Equal("The Name field is required.",
+                _createRefereeGroup.ValidationErrorMessage());
         }
 
     }
