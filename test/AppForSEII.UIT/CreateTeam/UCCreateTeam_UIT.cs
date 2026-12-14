@@ -268,5 +268,24 @@ namespace AppForSEII.UIT.CreateTeam
             //Assert
             Assert.True(detailTeam.CheckMessageErrorTeam($"Error! There is no team with id={nonExistingTeamId}"));
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC_AF2_AF3_CreateTeam_Sprint3()
+        {
+            //Arrange
+            InitialStepsForCreateTeam_UIT();
+
+            //Act
+            listPlayers.FilterPlayers(sportFutsal, "", "", "");
+            listPlayers.SelectPlayers(new List<string> { player1Id, player2Id, player4Id, player5Id});
+            listPlayers.ConfirmTeam();
+            createTeam.FillInTeamInfo("", sportFutsal, teamMaxMembers, teamMinAge, teamMaxAge, teamDescription);
+            createTeam.FillInInvitationMessages(new List<string> { player1Id, player2Id, player4Id, player5Id }, invitationMessage);
+            createTeam.PressCreateTeam();
+
+            //Assert
+            Assert.True(createTeam.CheckValidationError("The Name field is required."));
+        }
     }
 }
