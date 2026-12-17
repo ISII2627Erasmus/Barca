@@ -60,14 +60,18 @@ namespace AppForSEII.UT.ApplicationUsersController_tests
             var TC3SkillFilter = new List<ApplicationUserForTeamDTO> { ana, peter };
             var TC4SportAndSkillFilter = new List<ApplicationUserForTeamDTO> { ana };
             var TC5AgeFilter = new List<ApplicationUserForTeamDTO> { peter, luka };
+            var TC6SurnameLukaFilter = new List<ApplicationUserForTeamDTO> { luka };
+            var TC7SurnamePeterFilter = new List<ApplicationUserForTeamDTO> { peter };
 
             var allTests = new List<object?[]>
             {   //sportName, skill, minAge, maxAge, expected users
-                new object?[] { null, null, null, null, TC1WithoutFilters},
-                new object?[] { "Futsal", null, null, null, TC2SportFilter},
-                new object?[] { null, 4, null, null, TC3SkillFilter},
-                new object?[] { "Basketball", 5, null, null, TC4SportAndSkillFilter},
-                new object?[] { null, null, 25, 30, TC5AgeFilter},
+                new object?[] { null, null, null, null, null, TC1WithoutFilters},
+                new object?[] { "Futsal", null, null, null, null, TC2SportFilter},
+                new object?[] { null, 4, null, null, null, TC3SkillFilter},
+                new object?[] { "Basketball", 5, null, null, null, TC4SportAndSkillFilter},
+                new object?[] { null, null, 25, 30, null, TC5AgeFilter},
+                new object?[] { null, null, null, null, "No", TC6SurnameLukaFilter},
+                new object?[] { null, null, null, null, "J", TC7SurnamePeterFilter},
             };
 
             return allTests;
@@ -77,7 +81,7 @@ namespace AppForSEII.UT.ApplicationUsersController_tests
         [MemberData(nameof(TestCasesFor_GetUsersForTeam_OK))]
         [Trait("Database", "WithoutFixture")]
         [Trait("LevelTesting", "Unit Testing")]
-        public async Task GetUsersForTeam_OK_test(string? sportName, int? skill, int? minAge, int? maxAge,
+        public async Task GetUsersForTeam_OK_test(string? sportName, int? skill, int? minAge, int? maxAge, string _surname,
             IList<ApplicationUserForTeamDTO> expectedUsers)
         {
             // Arrange
@@ -86,7 +90,7 @@ namespace AppForSEII.UT.ApplicationUsersController_tests
             var controller = new ApplicationUsersController(_context, logger);
 
             // Act
-            var result = await controller.GetUsersForTeam(sportName, skill, minAge, maxAge);
+            var result = await controller.GetUsersForTeam(sportName, skill, minAge, maxAge, _surname);
 
             //Assert
             //we check that the response type is OK 
@@ -120,7 +124,7 @@ namespace AppForSEII.UT.ApplicationUsersController_tests
             var controller = new ApplicationUsersController(_context, logger);
 
             // Act
-            var result = await controller.GetUsersForTeam(null, skill, minAge, maxAge);
+            var result = await controller.GetUsersForTeam(null, skill, minAge, maxAge, null);
 
             //Assert
             //we check that the response type is BadRequest and obtain the error returned
