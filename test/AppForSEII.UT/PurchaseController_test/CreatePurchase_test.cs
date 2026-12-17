@@ -64,7 +64,7 @@ public class CreatePurchase_test : IClassFixture<DatabaseFixture4GetOperations>
     {
         // Read stock through the Items controller, the same API operation used to browse items.
         using var stockContextBefore = _fixture.CreateContext();
-        var stockResultBefore = await new ItemsController(stockContextBefore).GetItemsForPurchase(null, null);
+        var stockResultBefore = await new ItemsController(stockContextBefore).GetItemsForPurchase(null, null, null);
         var stockItemsBefore = Assert.IsType<List<ItemsForPurchaseDTO>>(Assert.IsType<OkObjectResult>(stockResultBefore.Result).Value);
         var stockBefore = Assert.Single(stockItemsBefore, item => item.Id == _fixture.FootballBoots.Id).QuantityAvailableForPurchase;
 
@@ -84,7 +84,7 @@ public class CreatePurchase_test : IClassFixture<DatabaseFixture4GetOperations>
         Assert.StartsWith("There is not enough stock for Football Boots", message);
 
         using var stockContextAfter = _fixture.CreateContext();
-        var stockResultAfter = await new ItemsController(stockContextAfter).GetItemsForPurchase(null, null);
+        var stockResultAfter = await new ItemsController(stockContextAfter).GetItemsForPurchase(null, null, null);
         var stockItemsAfter = Assert.IsType<List<ItemsForPurchaseDTO>>(Assert.IsType<OkObjectResult>(stockResultAfter.Result).Value);
         var stockAfter = Assert.Single(stockItemsAfter, item => item.Id == _fixture.FootballBoots.Id).QuantityAvailableForPurchase;
         Assert.Equal(stockBefore, stockAfter);
@@ -96,7 +96,7 @@ public class CreatePurchase_test : IClassFixture<DatabaseFixture4GetOperations>
     public async Task CreatePurchase_Success_test()
     {
         using var stockContextBefore = _fixture.CreateContext();
-        var stockResultBefore = await new ItemsController(stockContextBefore).GetItemsForPurchase(null, null);
+        var stockResultBefore = await new ItemsController(stockContextBefore).GetItemsForPurchase(null, null, null);
         var stockItemsBefore = Assert.IsType<List<ItemsForPurchaseDTO>>(Assert.IsType<OkObjectResult>(stockResultBefore.Result).Value);
         var stockBefore = Assert.Single(stockItemsBefore, item => item.Id == _fixture.FootballBoots.Id).QuantityAvailableForPurchase;
 

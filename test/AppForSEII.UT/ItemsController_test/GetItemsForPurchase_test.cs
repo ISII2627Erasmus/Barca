@@ -15,7 +15,7 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
         // Arrange
         var expected = new List<ItemsForPurchaseDTO>{new(_fixture.BasketballShoes.Id, "Basketball Shoes", "Puma", 79.90m, 21, Gender.Male, "42", "Basketball", 4)};
         // Act
-        var result = await GetItems(Gender.Male, "Basketball");
+        var result = await GetItems(Gender.Male, "Basketball", null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
@@ -30,7 +30,7 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
         var expected = new List<ItemsForPurchaseDTO>{new(_fixture.FootballShirt.Id, "Football Shirt", "Adidas", 39.90m, 18, Gender.Female, "M", "Football", 8)};
 
         // Act
-        var result = await GetItems(Gender.Female, null);
+        var result = await GetItems(Gender.Female, null, null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
@@ -47,13 +47,31 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
          new(_fixture.FootballBoots.Id, "Football Boots", "Nike", 59.90m, 21, Gender.Male, "42", "Football", 3)};
 
         // Act
-        var result = await GetItems(null, "Football");
+        var result = await GetItems(null, "Football", null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
         var actual = Assert.IsType<List<ItemsForPurchaseDTO>>(response.Value);
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    public async Task FiltersByNameOnly()
+    {
+        // Arrange
+        var expected = new List<ItemsForPurchaseDTO>
+        {new(_fixture.FootballShirt.Id, "Football Shirt", "Adidas", 39.90m,18, Gender.Female, "M", "Football", 8),
+         new(_fixture.FootballBoots.Id, "Football Boots", "Nike", 59.90m, 21, Gender.Male, "42", "Football", 3)};
+
+        // Act
+        var result = await GetItems(null, null, "Football");
+
+        // Assert
+        var response = Assert.IsType<OkObjectResult>(result.Result);
+        var actual = Assert.IsType<List<ItemsForPurchaseDTO>>(response.Value);
+        Assert.Equal(expected, actual);
+    }
+
 
     [Fact]
     public async Task ReturnsAllAvailableItemsWhenFiltersAreMissing()
@@ -64,7 +82,7 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
             new(_fixture.FootballBoots.Id,"Football Boots", "Nike", 59.90m, 21, Gender.Male, "42", "Football", 3)};
 
         // Act
-        var result = await GetItems(null, null);
+        var result = await GetItems(null, null, null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
@@ -81,7 +99,7 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
             new(_fixture.FootballBoots.Id, "Football Boots", "Nike", 59.90m, 21, Gender.Male, "42", "Football", 3)};
 
         // Act
-        var result = await GetItems(null, " ");
+        var result = await GetItems(null, " ", null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
@@ -97,7 +115,7 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
         var sportName = "Tennis";
 
         // Act
-        var result = await GetItems(gender, sportName);
+        var result = await GetItems(gender, sportName, null);
 
         // Assert
         var response = Assert.IsType<OkObjectResult>(result.Result);
@@ -105,11 +123,11 @@ public class GetItemsForPurchase_test : IClassFixture<DatabaseFixture4GetOperati
         Assert.Empty(actual);
     }
 
-    private async Task<ActionResult<List<ItemsForPurchaseDTO>>> GetItems(Gender? gender, string? sportName)
+    private async Task<ActionResult<List<ItemsForPurchaseDTO>>> GetItems(Gender? gender, string? sportName, string? _name)
     {
         using var context = _fixture.CreateContext();
         var controller = new ItemsController(context);
 
-        return await controller.GetItemsForPurchase(gender, sportName);
+        return await controller.GetItemsForPurchase(gender, sportName, _name);
     }
 }
