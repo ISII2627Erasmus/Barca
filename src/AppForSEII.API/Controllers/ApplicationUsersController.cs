@@ -65,7 +65,7 @@ namespace AppForSEII.API.Controllers
         [Route("[action]")]
         [ProducesResponseType(typeof(IList<ApplicationUserForTeamDTO>), (int)HttpStatusCode.OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), (int)HttpStatusCode.BadRequest)]
-        public async Task<ActionResult> GetUsersForTeam(string? sportName, int? skill, int? minAge, int? maxAge)
+        public async Task<ActionResult> GetUsersForTeam(string? sportName, int? skill, int? minAge, int? maxAge, string _surname)
         {
             if (minAge != null && maxAge != null && minAge > maxAge)
             {
@@ -85,6 +85,7 @@ namespace AppForSEII.API.Controllers
                             && (skill == null || i.Skill >= skill)))
                         && (minAge == null || u.Age >= minAge)
                         && (maxAge == null || u.Age <= maxAge)
+                        && (_surname == null || u.Surname.StartsWith(_surname))
                         && u.Interested.Any())
                 .OrderBy(u => u.Surname)
                     .ThenBy(u => u.Name)
