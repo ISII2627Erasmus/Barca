@@ -15,12 +15,12 @@ public class ItemsController(ApplicationDbContext context) : ControllerBase
     [ProducesResponseType(typeof(List<ItemsForPurchaseDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<List<ItemsForPurchaseDTO>>>
-        GetItemsForPurchase([FromQuery] Gender? gender, [FromQuery] string? sportName)
+        GetItemsForPurchase([FromQuery] Gender? gender, [FromQuery] string? sportName, [FromQuery] string? _name)
     {
         var sportNameFilter = string.IsNullOrWhiteSpace(sportName) ? null: sportName;
 
         var items = await context.Items.AsNoTracking().Where(item => item.QuantityAvailableForPurchase > 0 && (!gender.HasValue || item.Gender == gender)
-            && (sportNameFilter == null || item.Sport.Name == sportNameFilter))
+            && (sportNameFilter == null || item.Sport.Name == sportNameFilter) && (_name == null || item.Name.StartsWith(_name)))
             .OrderBy(item => item.Gender)
             .ThenBy(item => item.Name)
             .Select(item => new ItemsForPurchaseDTO(
